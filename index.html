@@ -87,6 +87,19 @@ textarea{min-height:76px;resize:vertical}
 .pin{width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:grid;place-items:center;box-shadow:0 2px 6px #0006;border:2px solid #fff}
 .pin svg{transform:rotate(45deg);width:18px;height:18px;color:#fff}
 .me{width:18px;height:18px;border-radius:50%;background:var(--car);border:3px solid #fff;box-shadow:0 0 0 6px #2a6fdb40}
+/* iPad och bredare: panelen ligger till vänster, kartan bredvid */
+@media (min-width:700px){
+  body.panel{--pw:380px}
+  #map{left:var(--pw,0px)}
+  #sheet{top:0;bottom:0;left:0;right:auto;width:380px;max-width:none;max-height:none!important;margin:0;border-radius:0;transform:translateX(-105%);padding-top:env(safe-area-inset-top);box-shadow:2px 0 16px #0003;border-right:1px solid var(--line)}
+  #sheet.on{transform:none}
+  #shade{display:none!important}
+  #bar{left:var(--pw,0px)}
+  #top{left:calc(var(--pw,0px) + 12px)}
+  #aim{left:calc(var(--pw,0px) + (100vw - var(--pw,0px)) / 2)}
+  #toast{left:calc(var(--pw,0px) + (100vw - var(--pw,0px)) / 2)}
+  #sbody{padding-bottom:calc(env(safe-area-inset-bottom) + 24px)}
+}
 .pop b{display:block;font-size:16px}
 .pop p{margin:4px 0}
 .pop a,.pop button{display:inline-block;margin:6px 8px 0 0;color:var(--car);font-weight:600}
@@ -123,7 +136,7 @@ textarea{min-height:76px;resize:vertical}
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION='1.2.1';
+const VERSION='1.3.0';
 const KEY='skogskarta.v1';
 const CATS={
   svamp:{n:'Svamp',c:'#d98e0f',svg:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.5 6.5C2.5 5 7 4 12 4s9.5 1 9.5 2.5c0 1-1.2 1.6-2.8 2.8C16 11.3 14.4 13 14 18.5c-.1 1.4-.8 2.5-2 2.5s-1.9-1.1-2-2.5C9.6 13 8 11.3 5.3 9.3 3.7 8.1 2.5 7.5 2.5 6.5Z"/><path d="M8 9.5l3 4M16 9.5l-3 4M12 9.5v4" stroke="#d98e0f" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg>'},
@@ -175,8 +188,11 @@ const dist=(a,b)=>map.distance([a[0],a[1]],[b[0],b[1]]);
 const navLinks=(la,lo,name)=>`<a href="https://maps.apple.com/?daddr=${la},${lo}&dirflg=w">Vägbeskrivning (Kartor)</a><a href="magicearth://?drive_to&lat=${la}&lon=${lo}&name=${encodeURIComponent(name||'')}">Öppna i Magic Earth</a>`;
 
 /* ---------- ark ---------- */
-function open(title,html){$('#sTitle').textContent=title;$('#sbody').innerHTML=html;$('#sheet').classList.add('on');$('#shade').classList.add('on')}
-function close(){$('#sheet').classList.remove('on');$('#shade').classList.remove('on');$('#aim').classList.remove('on')}
+const wide=matchMedia('(min-width:700px)');
+function setPanel(on){const was=document.body.classList.contains('panel');document.body.classList.toggle('panel',on);if(was!==on&&wide.matches)map.invalidateSize({pan:true})}
+function open(title,html){$('#sTitle').textContent=title;$('#sbody').innerHTML=html;$('#sbody').scrollTop=0;$('#sheet').classList.add('on');$('#shade').classList.add('on');setPanel(true)}
+function close(){$('#sheet').classList.remove('on');$('#shade').classList.remove('on');$('#aim').classList.remove('on');setPanel(false)}
+wide.addEventListener('change',()=>map.invalidateSize());
 $('#sClose').onclick=close;$('#shade').onclick=close;
 
 /* ---------- områden (grupper av fynd) ---------- */
@@ -186,7 +202,6 @@ function nearArea(la,lo){let best=null,bd=500;for(const p of D.places){if(p.cat=
 function showArea(id){
   const a=areaOf(id);if(!a)return;
   const f=finds(a).sort((x,y)=>y.t-x.t);
-  if(f.length)map.fitBounds(L.latLngBounds(f.map(p=>[p.lat,p.lon])),{padding:[40,40],maxZoom:17});
   const near=me&&f.length?f.reduce((b,p)=>dist([me.lat,me.lon],[p.lat,p.lon])<dist([me.lat,me.lon],[b.lat,b.lon])?p:b):null;
   const tgt=near||f[0];
   open(a.name,`${a.note?`<p>${esc(a.note)}</p>`:''}<p class="note">${f.length} fynd${near?' · närmaste '+fmtD(dist([me.lat,me.lon],[near.lat,near.lon]))+' bort':''}</p>
@@ -194,6 +209,7 @@ function showArea(id){
     <div class="row"><button class="btn" id="aAdd">Nytt fynd här</button>${tgt?`<a class="btn alt" style="display:grid;place-items:center;text-decoration:none" href="https://maps.apple.com/?daddr=${tgt.lat},${tgt.lon}">Vägbeskrivning</a>`:''}</div>
     <div class="row"><button class="btn alt" id="aEdit">Ändra namn och anteckning</button></div>`);
   bindItems();
+  if(f.length)map.fitBounds(L.latLngBounds(f.map(p=>[p.lat,p.lon])),{padding:[40,40],maxZoom:17});
   $('#aAdd').onclick=()=>placeForm({id:uid(),cat:'svamp',name:'',note:'',where:me?'me':'aim',areaId:a.id},true);
   $('#aEdit').onclick=()=>areaForm(a,false);
 }
