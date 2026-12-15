@@ -7,6 +7,20 @@ Versionsnummer: STORT.MELLAN.LITET
 
 Vid varje ny version uppdateras `VERSION` i `index.html` och `V` i `sw.js`, så att telefonen hämtar den nya versionen.
 
+## 1.2.0 – 2026-12-15
+- Områden ritas inte längre på kartan. De är grupper som du lägger fynd i.
+- Nytt område skapas direkt när du sparar ett fynd, eller under Mina saker.
+- Appen föreslår området som har fynd närmast dig (inom 500 m), annars det område du senast använde.
+- Ett område visar alla sina fynd på kartan och det närmaste fyndet från där du står.
+
+## 1.1.0 – 2026-12-15
+- Områden: rita en gräns på kartan runt t.ex. "Svampskogen 1".
+- Nya fynd inom gränsen hamnar automatiskt i området, eller välj område själv.
+- Fynd som redan låg inom gränsen kopplas till området när det skapas.
+- Mina saker visar fynden grupperade per område. Tryck på ett område för att se det på kartan.
+- Områden kan byta namn, få ny gräns och tas bort. Fynden finns då kvar utan område.
+- Områden följer med i synkfilen. Gamla synkfiler fungerar fortfarande.
+
 ## 1.0.0 – 2026-12-15
 - Första versionen.
 - Terrängkarta, vanlig karta och satellitbild.
