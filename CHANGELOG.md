@@ -7,6 +7,10 @@ Versionsnummer: STORT.MELLAN.LITET
 
 Vid varje ny version uppdateras `VERSION` i `index.html` och `V` i `sw.js`, så att telefonen hämtar den nya versionen.
 
+## 1.2.1 – 2026-12-15
+- Ny appikon med en kantarell i stället för flugsvamp.
+- Svampnålarna på kartan och i listan visar en gyllene kantarell.
+
 ## 1.2.0 – 2026-12-15
 - Områden ritas inte längre på kartan. De är grupper som du lägger fynd i.
 - Nytt område skapas direkt när du sparar ett fynd, eller under Mina saker.
