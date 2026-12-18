@@ -7,6 +7,15 @@ Versionsnummer: STORT.MELLAN.LITET
 
 Vid varje ny version uppdateras `VERSION` i `index.html` och `V` i `sw.js`, så att telefonen hämtar den nya versionen.
 
+## 2.0.0 – 2026-12-18
+- Områden är borta. Nu finns platser, t.ex. Slangen, med fynd i. Platsen har en egen nål med namnet på kartan.
+- Gamla områden blir platser automatiskt, med nålen mitt bland fynden. Fynden finns kvar.
+- Ny plats sparar en plats. Den nya knappen Nytt fynd sparar ett fynd i en plats.
+- Fynden i en plats visas på kartan när du zoomar in. Tryck på platsens nål för att se dem i en lista.
+- Pilen bredvid en plats i Mina saker visar eller döljer fynden på platsen.
+- Platsens nål kan flyttas när du ändrar platsen.
+- Om en plats tas bort finns fynden kvar under Utan plats.
+
 ## 1.5.0 – 2026-12-18
 - Appen heter nu Skogskartan. Sparad data och gamla synkfiler fungerar som förut.
 - iPad och andra stora skärmar: menyn är smalare, och en knapp på kartan döljer och öppnar den.
