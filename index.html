@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<title>Skogskarta</title>
+<title>Skogskartan</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Skogskarta">
+<meta name="apple-mobile-web-app-title" content="Skogskartan">
 <meta name="theme-color" content="#1f4d2e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png?v=3">
@@ -88,11 +88,17 @@ textarea{min-height:76px;resize:vertical}
 .pin svg{transform:rotate(45deg);width:18px;height:18px;color:#fff}
 .me{width:18px;height:18px;border-radius:50%;background:var(--car);border:3px solid #fff;box-shadow:0 0 0 6px #2a6fdb40}
 #side{display:contents}
-#brand,#bar #bLayerM{display:none}
+#brand,#bar #bLayerM,#bMenu{display:none}
 #bar button.cur{background:var(--line)}
 /* iPad och bredare (inte iPhone): en gemensam meny till vänster, kartan bredvid */
 @media (min-width:700px) and (min-height:600px){
-  :root{--pw:360px}
+  :root{--pw:280px}
+  :root.nomenu{--pw:0px}
+  .nomenu #side{display:none}
+  #bMenu{display:grid;position:fixed;left:calc(var(--pw) + 12px);top:calc(env(safe-area-inset-top) + 64px);z-index:500}
+  .stat b{font-size:17px}
+  .tabs button{flex:1 1 auto;padding:0 6px;font-size:14px}
+  .stat div{padding:10px 4px}
   #map{left:var(--pw)}
   #side{position:fixed;left:0;top:0;bottom:0;width:var(--pw);display:flex;flex-direction:column;background:var(--card);border-right:1px solid var(--line);box-shadow:2px 0 16px #0003;z-index:700;padding-top:env(safe-area-inset-top)}
   #brand{display:flex;align-items:center;gap:10px;padding:14px 18px 4px;font-size:20px;font-weight:700}
@@ -127,10 +133,11 @@ textarea{min-height:76px;resize:vertical}
   <button class="rnd" id="bLoc" aria-label="Visa min position"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
   <button class="rnd" id="bLayer" aria-label="Byt karta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 8l10 5 10-5-10-5Z"/><path d="m2 13 10 5 10-5"/></svg></button>
 </div>
+<button class="rnd" id="bMenu" aria-controls="side" aria-expanded="true" aria-label="Dölj menyn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path id="bMenuP" d="m14 6-6 6 6 6"/></svg></button>
 <svg id="aim" viewBox="0 0 44 44" fill="none" stroke="#e8692a" stroke-width="3"><circle cx="22" cy="22" r="9"/><path d="M22 2v10M22 32v10M2 22h10M32 22h10"/></svg>
 
 <aside id="side">
-<div id="brand"><img src="icon-180.png?v=3" alt="">Skogskarta</div>
+<div id="brand"><img src="icon-180.png?v=3" alt="">Skogskartan</div>
 <nav id="bar">
   <button id="bAdd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z"/><path d="M12 7v5M9.5 9.5h5"/></svg>Ny plats</button>
   <button id="bCar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 16V11l2-5h10l2 5v5"/><path d="M3 16h18v3H3z"/><circle cx="7.5" cy="13" r="1"/><circle cx="16.5" cy="13" r="1"/></svg>Bilen</button>
@@ -152,7 +159,7 @@ textarea{min-height:76px;resize:vertical}
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION='1.4.0';
+const VERSION='1.5.0';
 const KEY='skogskarta.v1';
 const CATS={
   svamp:{n:'Svamp',c:'#d98e0f',svg:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.5 6.5C2.5 5 7 4 12 4s9.5 1 9.5 2.5c0 1-1.2 1.6-2.8 2.8C16 11.3 14.4 13 14 18.5c-.1 1.4-.8 2.5-2 2.5s-1.9-1.1-2-2.5C9.6 13 8 11.3 5.3 9.3 3.7 8.1 2.5 7.5 2.5 6.5Z"/><path d="M8 9.5l3 4M16 9.5l-3 4M12 9.5v4" stroke="#d98e0f" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg>'},
@@ -207,8 +214,19 @@ const navLinks=(la,lo,name)=>`<a href="https://maps.apple.com/?daddr=${la},${lo}
 const wide=matchMedia('(min-width:700px) and (min-height:600px)');
 let act=null;
 const markAct=()=>document.querySelectorAll('#bar button').forEach(b=>b.classList.toggle('cur',b.id===act));
-function open(title,html){$('#sTitle').textContent=title;$('#sbody').innerHTML=html;$('#sbody').scrollTop=0;$('#sheet').classList.add('on');$('#shade').classList.add('on');markAct()}
-function close(){$('#sheet').classList.remove('on');$('#shade').classList.remove('on');$('#aim').classList.remove('on');act=null;markAct()}
+/* Menyn på stora skärmar kan döljas. Öppnas något från kartan (t.ex. Ändra) visas den tills rutan stängs. */
+let peek=false;
+function syncMenu(){
+  const hide=!!D.menuHidden&&!peek,r=document.documentElement;
+  if(r.classList.contains('nomenu')!==hide){r.classList.toggle('nomenu',hide);map.invalidateSize({animate:false})}
+  $('#bMenu').setAttribute('aria-expanded',String(!hide));
+  $('#bMenu').setAttribute('aria-label',hide?'Visa menyn':'Dölj menyn');
+  $('#bMenuP').setAttribute('d',hide?'M4 6h16M4 12h16M4 18h16':'m14 6-6 6 6 6');
+}
+$('#bMenu').onclick=()=>{D.menuHidden=!document.documentElement.classList.contains('nomenu');peek=false;save();syncMenu()};
+syncMenu();
+function open(title,html){peek=true;syncMenu();$('#sTitle').textContent=title;$('#sbody').innerHTML=html;$('#sbody').scrollTop=0;$('#sheet').classList.add('on');$('#shade').classList.add('on');markAct()}
+function close(){$('#sheet').classList.remove('on');$('#shade').classList.remove('on');$('#aim').classList.remove('on');act=null;markAct();peek=false;syncMenu()}
 wide.addEventListener('change',()=>map.invalidateSize());
 $('#sClose').onclick=close;$('#shade').onclick=close;
 $('#bar').addEventListener('click',e=>{const b=e.target.closest('button');if(b)act=b.id},true);
@@ -380,12 +398,12 @@ function showList(){
     body=ws.length?ws.map(w=>`<button class="item" data-w="${esc(w.id)}"><span class="ic" style="background:#7a3fb0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 18c4 0 3-6 8-6s4-6 8-6"/></svg></span><span class="t"><b>${esc(w.name)}</b><small>${fmtDate(w.t)} · ${fmtD(w.dist)} · ${fmtT(w.dur||0)}</small></span></button>`).join(''):'<p class="empty">Inga promenader än.</p>';
   }else{
     body=`<p>Så flyttar du dina platser och promenader mellan iPhone och iPad:</p>
-      <ol style="padding-left:20px;margin:6px 0"><li>Tryck på <b>Skicka mina data</b> och välj AirDrop till den andra enheten, eller spara filen i iCloud Drive.</li><li>På den andra enheten öppnar du Skogskarta och trycker på <b>Hämta data från fil</b>.</li></ol>
+      <ol style="padding-left:20px;margin:6px 0"><li>Tryck på <b>Skicka mina data</b> och välj AirDrop till den andra enheten, eller spara filen i iCloud Drive.</li><li>På den andra enheten öppnar du Skogskartan och trycker på <b>Hämta data från fil</b>.</li></ol>
       <p class="note">Det som redan finns slås ihop. Inget skrivs över, och det du tagit bort försvinner också på den andra enheten.</p>
       <div class="row"><button class="btn" id="xOut">Skicka mina data</button></div>
       <div class="row"><label class="btn alt" style="display:grid;place-items:center;margin:0;color:var(--ink)">Hämta data från fil<input type="file" id="xIn" accept=".json,application/json" hidden></label></div>
       <div class="row"><button class="btn alt" id="xGpx">Exportera promenader som GPX</button></div>
-      <p class="note">${D.areas.length} områden, ${D.places.length} platser och ${D.walks.length} promenader sparade på den här enheten.</p><p class="note">Skogskarta version ${VERSION}</p>`;
+      <p class="note">${D.areas.length} områden, ${D.places.length} platser och ${D.walks.length} promenader sparade på den här enheten.</p><p class="note">Skogskartan version ${VERSION}</p>`;
   }
   open('Mina saker',`<div class="tabs">${tabs.map(([k,n])=>`<button data-tab="${k}" class="${tab===k?'on':''}">${n}</button>`).join('')}</div>${body}`);
   $('#sbody').querySelector('.tabs').onclick=e=>{if(e.target.dataset.tab){tab=e.target.dataset.tab;showList()}};
@@ -431,7 +449,7 @@ function exportGpx(){
   if(!D.walks.length)return toast('Inga promenader att exportera');
   const trk=D.walks.map(w=>`<trk><name>${esc(w.name)}</name><trkseg>${w.pts.map(p=>`<trkpt lat="${p[0]}" lon="${p[1]}"><time>${new Date(p[2]).toISOString()}</time></trkpt>`).join('')}</trkseg></trk>`).join('');
   const wpt=D.places.map(p=>`<wpt lat="${p.lat}" lon="${p.lon}"><name>${esc(p.name||CATS[p.cat].n)}</name><desc>${esc(p.note)}</desc></wpt>`).join('');
-  shareFile('skogskarta.gpx','application/gpx+xml',`<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="Skogskarta" xmlns="http://www.topografix.com/GPX/1/1">${wpt}${trk}</gpx>`);
+  shareFile('skogskarta.gpx','application/gpx+xml',`<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="Skogskartan" xmlns="http://www.topografix.com/GPX/1/1">${wpt}${trk}</gpx>`);
 }
 
 /* ---------- kartlager ---------- */

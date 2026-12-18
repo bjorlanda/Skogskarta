@@ -1,4 +1,4 @@
-# Skogskarta
+# Skogskartan
 
 En webbapp för iPhone och iPad där du sparar svampställen, var bilen står och dina promenader i skog och mark.
 

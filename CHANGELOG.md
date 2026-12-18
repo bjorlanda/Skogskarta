@@ -7,6 +7,11 @@ Versionsnummer: STORT.MELLAN.LITET
 
 Vid varje ny version uppdateras `VERSION` i `index.html` och `V` i `sw.js`, så att telefonen hämtar den nya versionen.
 
+## 1.5.0 – 2026-12-18
+- Appen heter nu Skogskartan. Sparad data och gamla synkfiler fungerar som förut.
+- iPad och andra stora skärmar: menyn är smalare, och en knapp på kartan döljer och öppnar den.
+  Appen kommer ihåg valet.
+
 ## 1.4.0 – 2026-12-18
 - iPad och andra stora skärmar: menyn nertill är borta. I stället finns en gemensam meny till vänster
   med Ny plats, Bilen, Promenad, Mina saker och Karttyp, och det du öppnar visas under menyn.
