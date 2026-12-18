@@ -7,6 +7,10 @@ Versionsnummer: STORT.MELLAN.LITET
 
 Vid varje ny version uppdateras `VERSION` i `index.html` och `V` i `sw.js`, så att telefonen hämtar den nya versionen.
 
+## 2.2.0 – 2026-12-18
+- Fynd, platser och promenader kan visas i Apple Kartor, Google Maps och Magic Earth.
+  Det ersätter vägbeskrivningen. Gå till bilen fungerar som förut.
+
 ## 2.1.0 – 2026-12-18
 - Koordinaterna visas i fyndets ruta på kartan och längst ner på platsen, som decimalgrader och
   som grader, minuter och sekunder. Bra när du vill lägga in fyndet i Kompass på Apple Watch.
