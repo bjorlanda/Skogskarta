@@ -7,6 +7,9 @@ Versionsnummer: STORT.MELLAN.LITET
 
 Vid varje ny version uppdateras `VERSION` i `index.html` och `V` i `sw.js`, så att telefonen hämtar den nya versionen.
 
+## 1.3.1 – 2026-12-18
+- Ny appikon: ett foto av en kantarell i mossan.
+
 ## 1.3.0 – 2026-12-15
 - iPad och andra breda skärmar: dialogrutor visas som en panel till vänster, skild från kartan.
   Kartan krymper till ytan bredvid och siktet hamnar mitt på den synliga kartan.
