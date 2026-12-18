@@ -180,7 +180,7 @@ textarea{min-height:76px;resize:vertical}
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION='2.2.1';
+const VERSION='2.2.2';
 const KEY='skogskarta.v1';
 const CATS={
   svamp:{n:'Svamp',c:'#d98e0f',svg:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.5 6.5C2.5 5 7 4 12 4s9.5 1 9.5 2.5c0 1-1.2 1.6-2.8 2.8C16 11.3 14.4 13 14 18.5c-.1 1.4-.8 2.5-2 2.5s-1.9-1.1-2-2.5C9.6 13 8 11.3 5.3 9.3 3.7 8.1 2.5 7.5 2.5 6.5Z"/><path d="M8 9.5l3 4M16 9.5l-3 4M12 9.5v4" stroke="#d98e0f" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg>'},
@@ -496,6 +496,11 @@ function exportData(){
   const d=new Date().toISOString().slice(0,10);
   shareFile(`skogskarta-${d}.json`,'application/json',JSON.stringify({app:'skogskarta',v:2,areas:D.areas,places:D.places,walks:D.walks,del:D.del||{}}));
 }
+function finishImport(){
+  const cars=D.places.filter(q=>q.cat==='bil').sort((q,z)=>z.t-q.t);cars.slice(1).forEach(c=>{D.places=D.places.filter(q=>q!==c)});
+  save();fixAreas();drawPins();drawWalks();
+}
+const cnt=(n,one,many)=>n+' '+(n===1?one:many);
 /* Resultatet visas i rutan tills man stänger den. En kort toast är lätt att missa när filväljaren stängs. */
 async function importData(e){
   const inp=e.target,f=inp.files[0];if(!f)return;
@@ -507,22 +512,26 @@ async function importData(e){
   if(x?.app!=='skogskarta')return fail('Det här är inte en fil från Skogskartan. Välj filen som heter skogskarta- och ett datum.');
   const mineDel=D.del||{},skip=o=>mineDel[o.id]&&!(x.del||{})[o.id];
   D.del=Object.assign({},mineDel,x.del||{});
-  let skipped=0;
+  const skipAll=[];
   const merge=(mine,theirs)=>{
-    const m=new Map(mine.map(o=>[o.id,o])),n={mine,add:0,upd:0,gone:0,file:(theirs||[]).length};
-    for(const o of theirs||[]){const a=m.get(o.id);if(D.del[o.id]){if(skip(o))skipped++;continue}if(!a){n.add++;m.set(o.id,o)}else if((o.u||o.t)>(a.u||a.t)){n.upd++;m.set(o.id,o)}}
+    const m=new Map(mine.map(o=>[o.id,o])),n={mine,add:0,upd:0,gone:0,skip:[],file:(theirs||[]).length};
+    for(const o of theirs||[]){const a=m.get(o.id);if(D.del[o.id]){if(skip(o))n.skip.push(o);continue}if(!a){n.add++;m.set(o.id,o)}else if((o.u||o.t)>(a.u||a.t)){n.upd++;m.set(o.id,o)}}
     n.list=[...m.values()].filter(o=>{if(D.del[o.id]){n.gone++;return false}return true});return n};
   const a=merge(D.areas,x.areas),p=merge(D.places,x.places),w=merge(D.walks,x.walks);
   D.areas=a.list;D.places=p.list;D.walks=w.list;
-  const cars=D.places.filter(q=>q.cat==='bil').sort((q,z)=>z.t-q.t);cars.slice(1).forEach(c=>{D.places=D.places.filter(q=>q!==c)});
-  save();fixAreas();drawPins();drawWalks();
+  finishImport();skipAll.push(...a.skip,...p.skip,...w.skip);const skipped=skipAll.length;
   const add=a.add+p.add+w.add,upd=a.upd+p.upd+w.upd,gone=a.gone+p.gone+w.gone,cell=(n,t)=>`<div><b>${n}</b><small>${t}</small></div>`;
   open('Hämtningen är klar',`<div class="stat">${cell(add,'nya')}${cell(upd,'ändrade')}${cell(gone,'borttagna')}</div>
-    <p class="note">Filen innehöll ${a.file} platser, ${p.file} fynd (bilen inräknad) och ${w.file} promenader.</p>
+    <p class="note">Filen innehöll ${cnt(a.file,'plats','platser')}, ${p.file} fynd (bilen inräknad) och ${cnt(w.file,'promenad','promenader')}.</p>
     ${!(a.file+p.file+w.file)?'<p>Filen är tom. Öppna Skogskartan på den andra enheten och kontrollera att dina saker finns där innan du skickar en ny fil.</p>':!(add+upd+gone+skipped)?'<p>Allt i filen fanns redan här.</p>':''}
-    ${skipped?`<p>${skipped} saker hoppades över, eftersom de har tagits bort på den här enheten.</p>`:''}
-    <div class="row"><button class="btn" id="iShow">Visa mina platser</button></div>`);
+    ${skipped?`<p>${cnt(skipped,'sak','saker')} i filen har tidigare tagits bort på den här enheten. Vill du ha tillbaka ${skipped===1?'den':'dem'}?</p><div class="row"><button class="btn or" id="iRest">Hämta tillbaka ${cnt(skipped,'sak','saker')}</button></div>`:''}
+    <div class="row"><button class="btn${skipped?' alt':''}" id="iShow">Visa mina platser</button></div>`);
   $('#iShow').onclick=()=>{tab='svamp';showList()};
+  $('#iRest')&&($('#iRest').onclick=()=>{
+    const now=Date.now(),back=l=>l.map(o=>{delete D.del[o.id];return{...o,u:now}});
+    D.areas=[...D.areas,...back(a.skip)];D.places=[...D.places,...back(p.skip)];D.walks=[...D.walks,...back(w.skip)];
+    finishImport();tab=a.skip.length+p.skip.length?'svamp':'walks';showList();toast('Hämtade tillbaka '+cnt(skipped,'sak','saker'));
+  });
 }
 function exportGpx(){
   if(!D.walks.length)return toast('Inga promenader att exportera');
