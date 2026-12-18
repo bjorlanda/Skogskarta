@@ -7,6 +7,10 @@ Versionsnummer: STORT.MELLAN.LITET
 
 Vid varje ny version uppdateras `VERSION` i `index.html` och `V` i `sw.js`, så att telefonen hämtar den nya versionen.
 
+## 2.1.0 – 2026-12-18
+- Koordinaterna visas i fyndets ruta på kartan och längst ner på platsen, som decimalgrader och
+  som grader, minuter och sekunder. Bra när du vill lägga in fyndet i Kompass på Apple Watch.
+
 ## 2.0.1 – 2026-12-18
 - När du öppnar en plats, ett fynd, bilen eller en promenad går kartan dit och stannar kvar.
   GPS:en flyttar inte längre bort kartan. Tryck på siktknappen för att gå tillbaka till dig.

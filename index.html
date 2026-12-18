@@ -130,6 +130,9 @@ textarea{min-height:76px;resize:vertical}
 }
 .pop b{display:block;font-size:16px}
 .pop p{margin:4px 0}
+.crd{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:10px 0 4px;font-size:14px;line-height:1.35;font-variant-numeric:tabular-nums}
+.crd dt{opacity:.7}
+.crd dd{margin:0;user-select:text;-webkit-user-select:text}
 .pop a,.pop button{display:inline-block;margin:6px 8px 0 0;color:var(--car);font-weight:600}
 </style>
 </head>
@@ -170,7 +173,7 @@ textarea{min-height:76px;resize:vertical}
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION='2.0.1';
+const VERSION='2.1.0';
 const KEY='skogskarta.v1';
 const CATS={
   svamp:{n:'Svamp',c:'#d98e0f',svg:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.5 6.5C2.5 5 7 4 12 4s9.5 1 9.5 2.5c0 1-1.2 1.6-2.8 2.8C16 11.3 14.4 13 14 18.5c-.1 1.4-.8 2.5-2 2.5s-1.9-1.1-2-2.5C9.6 13 8 11.3 5.3 9.3 3.7 8.1 2.5 7.5 2.5 6.5Z"/><path d="M8 9.5l3 4M16 9.5l-3 4M12 9.5v4" stroke="#d98e0f" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg>'},
@@ -226,6 +229,10 @@ const fmtD=m=>m<1000?Math.round(m)+' m':(m/1000).toFixed(2).replace('.',',')+' k
 const fmtT=ms=>{const s=Math.floor(ms/1000),h=Math.floor(s/3600),mi=Math.floor(s%3600/60),se=s%60;return h?`${h}:${String(mi).padStart(2,'0')}:${String(se).padStart(2,'0')}`:`${mi}:${String(se).padStart(2,'0')}`};
 const fmtDate=t=>new Date(t).toLocaleString('sv-SE',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
 const dist=(a,b)=>map.distance([a[0],a[1]],[b[0],b[1]]);
+/* Koordinater i båda formaten, för att kunna skriva in dem i Kompass på klockan. */
+const dms=(v,p,n)=>{const t=Math.round(Math.abs(v)*36000),s=(t%600/10).toFixed(1).replace('.',',');return `${Math.floor(t/36000)}° ${Math.floor(t%36000/600)}′ ${s}″ ${v<0?n:p}`};
+const dec=(v,p,n)=>Math.abs(v).toFixed(5).replace('.',',')+'° '+(v<0?n:p);
+const coordHtml=o=>`<dl class="crd"><dt>Latitud</dt><dd>${dec(o.lat,'N','S')}<br>${dms(o.lat,'N','S')}</dd><dt>Longitud</dt><dd>${dec(o.lon,'E','W')}<br>${dms(o.lon,'E','W')}</dd></dl>`;
 const navLinks=(la,lo,name)=>`<a href="https://maps.apple.com/?daddr=${la},${lo}&dirflg=w">Vägbeskrivning (Kartor)</a><a href="magicearth://?drive_to&lat=${la}&lon=${lo}&name=${encodeURIComponent(name||'')}">Öppna i Magic Earth</a>`;
 
 /* ---------- ark ---------- */
@@ -276,7 +283,7 @@ function showArea(id){
   open(a.name,`${a.note?`<p>${esc(a.note)}</p>`:''}<p class="note">${f.length} fynd${near?' · närmaste '+fmtD(dist([me.lat,me.lon],[near.lat,near.lon]))+' bort':''}</p>
     ${f.length?f.map(itemHtml).join(''):'<p class="empty">Inga fynd på den här platsen än.</p>'}
     <div class="row"><button class="btn" id="aAdd">Nytt fynd här</button>${hasPos(a)?`<a class="btn alt" style="display:grid;place-items:center;text-decoration:none" href="https://maps.apple.com/?daddr=${a.lat},${a.lon}">Vägbeskrivning</a>`:''}</div>
-    <div class="row"><button class="btn alt" id="aEdit">Ändra eller ta bort platsen</button></div>`);
+    <div class="row"><button class="btn alt" id="aEdit">Ändra eller ta bort platsen</button></div>${hasPos(a)?coordHtml(a):''}`);
   bindItems();
   const pts=[...f,...(hasPos(a)?[a]:[])].map(p=>[p.lat,p.lon]);
   if(pts.length)goTo(pts);else toast('Platsen har ingen position än. Tryck på Ändra för att lägga in den.');
@@ -316,7 +323,7 @@ function drawPins(){
     const m=L.marker([p.lat,p.lon],{icon:pinIcon(p.cat)}).addTo(p.cat!=='bil'&&areaOf(p.areaId)?findLayer:pinLayer);
     m.bindPopup(()=>{
       const d=me?' · '+fmtD(dist([me.lat,me.lon],[p.lat,p.lon]))+' bort':'';
-      return `<div class="pop"><b>${esc(p.name||CATS[p.cat].n)}</b><small>${esc(CATS[p.cat].n)}${areaOf(p.areaId)?' · '+esc(areaOf(p.areaId).name):''} · ${fmtDate(p.t)}${d}</small>${p.note?`<p>${esc(p.note)}</p>`:''}${navLinks(p.lat,p.lon,p.name)}<button data-edit="${esc(p.id)}">Ändra</button></div>`});
+      return `<div class="pop"><b>${esc(p.name||CATS[p.cat].n)}</b><small>${esc(CATS[p.cat].n)}${areaOf(p.areaId)?' · '+esc(areaOf(p.areaId).name):''} · ${fmtDate(p.t)}${d}</small>${p.note?`<p>${esc(p.note)}</p>`:''}${coordHtml(p)}${navLinks(p.lat,p.lon,p.name)}<button data-edit="${esc(p.id)}">Ändra</button></div>`});
   }
   syncFinds();
 }
