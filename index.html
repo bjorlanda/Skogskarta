@@ -87,17 +87,29 @@ textarea{min-height:76px;resize:vertical}
 .pin{width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:grid;place-items:center;box-shadow:0 2px 6px #0006;border:2px solid #fff}
 .pin svg{transform:rotate(45deg);width:18px;height:18px;color:#fff}
 .me{width:18px;height:18px;border-radius:50%;background:var(--car);border:3px solid #fff;box-shadow:0 0 0 6px #2a6fdb40}
-/* iPad och bredare: panelen ligger till vänster, kartan bredvid */
-@media (min-width:700px){
-  body.panel{--pw:380px}
-  #map{left:var(--pw,0px)}
-  #sheet{top:0;bottom:0;left:0;right:auto;width:380px;max-width:none;max-height:none!important;margin:0;border-radius:0;transform:translateX(-105%);padding-top:env(safe-area-inset-top);box-shadow:2px 0 16px #0003;border-right:1px solid var(--line)}
-  #sheet.on{transform:none}
+#side{display:contents}
+#brand,#bar #bLayerM{display:none}
+#bar button.cur{background:var(--line)}
+/* iPad och bredare (inte iPhone): en gemensam meny till vänster, kartan bredvid */
+@media (min-width:700px) and (min-height:600px){
+  :root{--pw:360px}
+  #map{left:var(--pw)}
+  #side{position:fixed;left:0;top:0;bottom:0;width:var(--pw);display:flex;flex-direction:column;background:var(--card);border-right:1px solid var(--line);box-shadow:2px 0 16px #0003;z-index:700;padding-top:env(safe-area-inset-top)}
+  #brand{display:flex;align-items:center;gap:10px;padding:14px 18px 4px;font-size:20px;font-weight:700}
+  #brand img{width:32px;height:32px;border-radius:8px}
+  #bar{position:static;display:flex;flex-direction:column;gap:2px;padding:8px 10px 12px;max-width:none;margin:0;border-radius:0;box-shadow:none;background:none;border-bottom:1px solid var(--line)}
+  #bar button{flex-direction:row;justify-content:flex-start;gap:14px;font-size:16px;min-height:48px;padding:0 12px}
+  #bar svg{width:24px;height:24px}
+  #bar button.cur{background:var(--g);color:#fff}
+  #bar #bLayerM{display:flex}
+  #bLayer{display:none}
+  #sheet{position:static;flex:1;min-height:0;width:auto;max-width:none;max-height:none!important;margin:0;border-radius:0;box-shadow:none;background:none;transform:none;transition:none}
+  #sheet:not(.on){display:none}
   #shade{display:none!important}
-  #bar{left:var(--pw,0px)}
-  #top{left:calc(var(--pw,0px) + 12px)}
-  #aim{left:calc(var(--pw,0px) + (100vw - var(--pw,0px)) / 2)}
-  #toast{left:calc(var(--pw,0px) + (100vw - var(--pw,0px)) / 2)}
+  #top{left:calc(var(--pw) + 12px)}
+  #aim{left:calc(var(--pw) + (100vw - var(--pw)) / 2)}
+  #toast{left:calc(var(--pw) + (100vw - var(--pw)) / 2)}
+  .leaflet-bottom{bottom:env(safe-area-inset-bottom)}
   #sbody{padding-bottom:calc(env(safe-area-inset-bottom) + 24px)}
 }
 .pop b{display:block;font-size:16px}
@@ -117,18 +129,22 @@ textarea{min-height:76px;resize:vertical}
 </div>
 <svg id="aim" viewBox="0 0 44 44" fill="none" stroke="#e8692a" stroke-width="3"><circle cx="22" cy="22" r="9"/><path d="M22 2v10M22 32v10M2 22h10M32 22h10"/></svg>
 
+<aside id="side">
+<div id="brand"><img src="icon-180.png?v=3" alt="">Skogskarta</div>
 <nav id="bar">
   <button id="bAdd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z"/><path d="M12 7v5M9.5 9.5h5"/></svg>Ny plats</button>
   <button id="bCar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 16V11l2-5h10l2 5v5"/><path d="M3 16h18v3H3z"/><circle cx="7.5" cy="13" r="1"/><circle cx="16.5" cy="13" r="1"/></svg>Bilen</button>
   <button id="bRec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 4a1.5 1.5 0 1 0 0 .1M9 21l2-6 3 2v4M7 12l3-4 4 2 3 3M11 15l-1-5"/></svg><span id="bRecL">Promenad</span></button>
   <button id="bList"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Mina saker</button>
+  <button id="bLayerM"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 8l10 5 10-5-10-5Z"/><path d="m2 13 10 5 10-5"/></svg>Karttyp</button>
 </nav>
 
-<div id="shade"></div>
 <section id="sheet" role="dialog" aria-modal="true">
   <header><h2 id="sTitle"></h2><button class="x" id="sClose" aria-label="Stäng">×</button></header>
   <div id="sbody"></div>
 </section>
+</aside>
+<div id="shade"></div>
 <div id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -136,7 +152,7 @@ textarea{min-height:76px;resize:vertical}
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION='1.3.2';
+const VERSION='1.4.0';
 const KEY='skogskarta.v1';
 const CATS={
   svamp:{n:'Svamp',c:'#d98e0f',svg:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.5 6.5C2.5 5 7 4 12 4s9.5 1 9.5 2.5c0 1-1.2 1.6-2.8 2.8C16 11.3 14.4 13 14 18.5c-.1 1.4-.8 2.5-2 2.5s-1.9-1.1-2-2.5C9.6 13 8 11.3 5.3 9.3 3.7 8.1 2.5 7.5 2.5 6.5Z"/><path d="M8 9.5l3 4M16 9.5l-3 4M12 9.5v4" stroke="#d98e0f" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg>'},
@@ -188,12 +204,14 @@ const dist=(a,b)=>map.distance([a[0],a[1]],[b[0],b[1]]);
 const navLinks=(la,lo,name)=>`<a href="https://maps.apple.com/?daddr=${la},${lo}&dirflg=w">Vägbeskrivning (Kartor)</a><a href="magicearth://?drive_to&lat=${la}&lon=${lo}&name=${encodeURIComponent(name||'')}">Öppna i Magic Earth</a>`;
 
 /* ---------- ark ---------- */
-const wide=matchMedia('(min-width:700px)');
-function setPanel(on){const was=document.body.classList.contains('panel');document.body.classList.toggle('panel',on);if(was!==on&&wide.matches)map.invalidateSize({pan:true})}
-function open(title,html){$('#sTitle').textContent=title;$('#sbody').innerHTML=html;$('#sbody').scrollTop=0;$('#sheet').classList.add('on');$('#shade').classList.add('on');setPanel(true)}
-function close(){$('#sheet').classList.remove('on');$('#shade').classList.remove('on');$('#aim').classList.remove('on');setPanel(false)}
+const wide=matchMedia('(min-width:700px) and (min-height:600px)');
+let act=null;
+const markAct=()=>document.querySelectorAll('#bar button').forEach(b=>b.classList.toggle('cur',b.id===act));
+function open(title,html){$('#sTitle').textContent=title;$('#sbody').innerHTML=html;$('#sbody').scrollTop=0;$('#sheet').classList.add('on');$('#shade').classList.add('on');markAct()}
+function close(){$('#sheet').classList.remove('on');$('#shade').classList.remove('on');$('#aim').classList.remove('on');act=null;markAct()}
 wide.addEventListener('change',()=>map.invalidateSize());
 $('#sClose').onclick=close;$('#shade').onclick=close;
+$('#bar').addEventListener('click',e=>{const b=e.target.closest('button');if(b)act=b.id},true);
 
 /* ---------- områden (grupper av fynd) ---------- */
 const areaOf=id=>D.areas.find(a=>a.id===id);
@@ -417,7 +435,7 @@ function exportGpx(){
 }
 
 /* ---------- kartlager ---------- */
-$('#bLayer').onclick=()=>{
+$('#bLayerM').onclick=$('#bLayer').onclick=()=>{
   open('Karttyp',`<div class="seg">${Object.entries(LAYERS).map(([k,v])=>`<button data-l="${k}" class="${D.layer===k?'on':''}">${v.n}</button>`).join('')}</div>
     <p class="note">Terräng visar höjdkurvor, stigar och skog. Satellit är bra för att hitta gläntor och hyggen.</p>`);
   $('#sbody').querySelector('.seg').onclick=e=>{const k=e.target.dataset.l;if(k){setLayer(k);close()}};

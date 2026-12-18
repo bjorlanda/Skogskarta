@@ -7,6 +7,12 @@ Versionsnummer: STORT.MELLAN.LITET
 
 Vid varje ny version uppdateras `VERSION` i `index.html` och `V` i `sw.js`, så att telefonen hämtar den nya versionen.
 
+## 1.4.0 – 2026-12-18
+- iPad och andra stora skärmar: menyn nertill är borta. I stället finns en gemensam meny till vänster
+  med Ny plats, Bilen, Promenad, Mina saker och Karttyp, och det du öppnar visas under menyn.
+  Kartan ligger alltid bredvid.
+- iPhone behåller menyn nertill, även när telefonen ligger ner.
+
 ## 1.3.2 – 2026-12-18
 - Appikonen har fått en tunn gul kant runt kantarellfotot.
 
