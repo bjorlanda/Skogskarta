@@ -64,6 +64,10 @@ textarea{min-height:76px;resize:vertical}
 .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .seg button{min-height:48px;border-radius:12px;border:2px solid var(--line);font-weight:600;font-size:15px}
 .seg button.on{border-color:var(--g2);background:color-mix(in srgb,var(--g2) 14%,transparent)}
+.kinds{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.kinds:empty{display:none}
+.kinds button{flex:1 1 auto;min-height:44px;padding:0 10px;border-radius:12px;border:2px solid var(--line);font-size:14px;font-weight:600;white-space:nowrap}
+.kinds button.on{border-color:var(--g);background:var(--g);color:#fff}
 .tabs{display:flex;gap:6px;margin-bottom:8px}
 .tabs button{flex:1;min-height:44px;border-radius:12px;background:var(--line);font-weight:600}
 .tabs button.on{background:var(--g);color:#fff}
@@ -162,7 +166,7 @@ textarea{min-height:76px;resize:vertical}
   <button id="bAdd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z"/><path d="M12 7v5M9.5 9.5h5"/></svg>Ny plats</button>
   <button id="bFind"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11c0-4 4-7 9-7s9 3 9 7c0 1-4 2-9 2s-9-1-9-2Z"/><path d="M9.5 13 9 18.5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2L14.5 13"/></svg>Nytt fynd</button>
   <button id="bCar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 16V11l2-5h10l2 5v5"/><path d="M3 16h18v3H3z"/><circle cx="7.5" cy="13" r="1"/><circle cx="16.5" cy="13" r="1"/></svg>Bilen</button>
-  <button id="bRec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 4a1.5 1.5 0 1 0 0 .1M9 21l2-6 3 2v4M7 12l3-4 4 2 3 3M11 15l-1-5"/></svg><span id="bRecL">Promenad</span></button>
+  <button id="bRec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 4a1.5 1.5 0 1 0 0 .1M9 21l2-6 3 2v4M7 12l3-4 4 2 3 3M11 15l-1-5"/></svg><span id="bRecL">Spår</span></button>
   <button id="bList"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Mina saker</button>
   <button id="bLayerM"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 8l10 5 10-5-10-5Z"/><path d="m2 13 10 5 10-5"/></svg>Karttyp</button>
 </nav>
@@ -180,7 +184,7 @@ textarea{min-height:76px;resize:vertical}
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION='2.2.2';
+const VERSION='2.3.0';
 const KEY='skogskarta.v1';
 const CATS={
   svamp:{n:'Svamp',c:'#d98e0f',svg:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.5 6.5C2.5 5 7 4 12 4s9.5 1 9.5 2.5c0 1-1.2 1.6-2.8 2.8C16 11.3 14.4 13 14 18.5c-.1 1.4-.8 2.5-2 2.5s-1.9-1.1-2-2.5C9.6 13 8 11.3 5.3 9.3 3.7 8.1 2.5 7.5 2.5 6.5Z"/><path d="M8 9.5l3 4M16 9.5l-3 4M12 9.5v4" stroke="#d98e0f" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg>'},
@@ -332,6 +336,7 @@ function drawPins(){
   for(const a of D.areas)if(hasPos(a))L.marker([a.lat,a.lon],{icon:areaIcon(a),zIndexOffset:-500}).addTo(pinLayer).on('click',()=>{act='bList';showArea(a.id)});
   for(const p of D.places){
     const m=L.marker([p.lat,p.lon],{icon:pinIcon(p.cat)}).addTo(p.cat!=='bil'&&areaOf(p.areaId)?findLayer:pinLayer);
+    m.pid=p.id;
     m.bindPopup(()=>{
       const d=me?' · '+fmtD(dist([me.lat,me.lon],[p.lat,p.lon]))+' bort':'';
       return `<div class="pop"><b>${esc(p.name||CATS[p.cat].n)}</b><small>${esc(CATS[p.cat].n)}${areaOf(p.areaId)?' · '+esc(areaOf(p.areaId).name):''} · ${fmtDate(p.t)}${d}</small>${p.note?`<p>${esc(p.note)}</p>`:''}${coordHtml(p)}${mapLinks(p.lat,p.lon,findName(p))}<button data-edit="${esc(p.id)}">Ändra</button></div>`},POP);
@@ -340,27 +345,39 @@ function drawPins(){
 }
 map.on('popupopen',e=>{const b=e.popup.getElement().querySelector('[data-edit]');if(b)b.onclick=()=>{map.closePopup();editPlace(b.dataset.edit)}});
 
+/* Färdiga val. Valet blir fyndets namn, och flera av samma sort på en plats numreras: Blåbär, Blåbär 2, Blåbär 3. */
+const KINDS={svamp:['Kantarell','Trattkantarell','Karl Johan'],bar:['Blåbär','Lingon','Smultron','Hallon','Björnbär']};
+const kindNo=(name,k)=>{const n=String(name||'').trim().toLowerCase(),b=k.toLowerCase();if(n===b)return 1;const m=n.startsWith(b+' ')&&/^\d+$/.exec(n.slice(b.length+1));return m?+m[0]:0};
+const kindOf=p=>(KINDS[p.cat]||[]).find(k=>kindNo(p.name,k))||null;
+function kindName(k,areaId,self){const top=D.places.filter(q=>q.id!==self&&q.cat!=='bil'&&(areaOf(q.areaId)?q.areaId:null)===areaId).reduce((m,q)=>Math.max(m,kindNo(q.name,k)),0);return top?k+' '+(top+1):k}
 let formTok=0;
 function placeForm(p,isNew){
   const seg=['svamp','bar','annat'].map(k=>`<button data-c="${k}" class="${p.cat===k?'on':''}">${CATS[k].n}</button>`).join('');
   open(p.cat==='bil'?'Ändra bilen':isNew?'Nytt fynd':'Ändra fynd',`
-    ${p.cat==='bil'?'':`<div class="seg" id="fCat">${seg}</div>`}
-    <label for="fName">Namn</label><input id="fName" value="${esc(p.name)}" placeholder="${p.cat==='svamp'?'t.ex. Kantareller vid stenen':'Namn'}">
+    ${p.cat==='bil'?'':`<div class="seg" id="fCat">${seg}</div><div class="kinds" id="fKind"></div>`}
+    <label for="fName">Namn</label><input id="fName" value="${esc(p.name)}" placeholder="${p.cat==='bil'?'Namn':'Skriv ett eget namn om du vill'}">
     <label for="fNote">Anteckning</label><textarea id="fNote" placeholder="Vad växer här, när var det bäst, hur hittar man dit…">${esc(p.note)}</textarea>
     ${p.cat==='bil'?'':`<label for="fArea">Plats</label><select id="fArea"></select><input id="fNewArea" placeholder="Namn på ny plats, t.ex. Svampskogen 1" style="display:none;margin-top:8px">`}
 ${isNew?whereHtml(p.where,false):''}
     <div class="row"><button class="btn" id="fSave">Spara</button>${isNew?'':'<button class="btn warn" id="fDel">Ta bort</button>'}</div>`);
+  const old={kind:kindOf(p),name:p.name||'',area:areaOf(p.areaId)?p.areaId:null};let kind=old.kind;
+  const areaNow=()=>$('#fArea')?.value||null;
+  const drawKinds=()=>{const b=$('#fKind');if(b)b.innerHTML=(KINDS[p.cat]||[]).map(k=>`<button data-k="${k}" aria-pressed="${k===kind}" class="${k===kind?'on':''}">${k}</button>`).join('')};
+  const autoName=()=>{if(kind)$('#fName').value=!isNew&&kind===old.kind&&areaNow()===old.area?old.name:kindName(kind,areaNow(),p.id)};
+  drawKinds();
+  if($('#fKind'))$('#fKind').onclick=e=>{const k=e.target.dataset.k;if(!k)return;if(kind===k){kind=null;$('#fName').value=''}else{kind=k;autoName()}drawKinds()};
+  $('#fName').oninput=()=>{if(kind){kind=null;drawKinds()}};
   const fillArea=(auto)=>{const sel=$('#fArea');if(!sel)return;if(auto&&p.fixedArea&&sel.options.length)return;
     if(auto&&isNew&&!p.fixedArea){const pos=p.where==='me'&&me?[me.lat,me.lon]:[map.getCenter().lat,map.getCenter().lng];p.areaId=nearArea(pos[0],pos[1])||(areaOf(D.lastArea)?D.lastArea:null)}
-    sel.innerHTML=(areaOf(p.areaId)?'':`<option value="">${isNew?'Välj plats…':'Ingen plats'}</option>`)+D.areas.map(a=>`<option value="${esc(a.id)}"${a.id===p.areaId?' selected':''}>${esc(a.name)}</option>`).join('')+'<option value="__new">+ Ny plats…</option>';if(isNew&&!D.areas.length){sel.value='__new';$('#fNewArea').style.display='block'}};
+    sel.innerHTML=(areaOf(p.areaId)?'':`<option value="">${isNew?'Välj plats…':'Ingen plats'}</option>`)+D.areas.map(a=>`<option value="${esc(a.id)}"${a.id===p.areaId?' selected':''}>${esc(a.name)}</option>`).join('')+'<option value="__new">+ Ny plats…</option>';if(isNew&&!D.areas.length){sel.value='__new';$('#fNewArea').style.display='block'}autoName()};
   if(p.areaId)p.fixedArea=1;
   fillArea(!p.areaId);
-  if($('#fArea'))$('#fArea').onchange=e=>{const nw=e.target.value==='__new';$('#fNewArea').style.display=nw?'block':'none';if(nw){$('#fNewArea').focus();p.fixedArea=1;return}p.areaId=e.target.value||null;p.fixedArea=1};
+  if($('#fArea'))$('#fArea').onchange=e=>{autoName();const nw=e.target.value==='__new';$('#fNewArea').style.display=nw?'block':'none';if(nw){$('#fNewArea').focus();p.fixedArea=1;return}p.areaId=e.target.value||null;p.fixedArea=1};
   const tok=++formTok;
   if(isNew&&!p.fixedArea)map.on('moveend',onMv);
   function onMv(){if(tok!==formTok||!$('#sheet').classList.contains('on')){map.off('moveend',onMv);return}if(!p.fixedArea&&p.where==='aim')fillArea(true)}
   if(isNew)bindWhere(p,()=>fillArea(true));
-  $('#fCat')&&($('#fCat').onclick=e=>{const k=e.target.dataset.c;if(!k)return;p.cat=k;[...$('#fCat').children].forEach(b=>b.classList.toggle('on',b.dataset.c===k))});
+  $('#fCat')&&($('#fCat').onclick=e=>{const k=e.target.dataset.c;if(!k)return;if(k!==p.cat&&kind){kind=null;$('#fName').value=''}p.cat=k;drawKinds();[...$('#fCat').children].forEach(b=>b.classList.toggle('on',b.dataset.c===k))});
   $('#fSave').onclick=()=>{
     p.name=$('#fName').value.trim();p.note=$('#fNote').value.trim();delete p.fixedArea;
     if($('#fArea')){const v=$('#fArea').value;if(v==='__new'){const n=$('#fNewArea').value.trim();if(!n)return toast('Skriv ett namn på platsen');const pos=isNew?wherePos(p):p;if(!pos)return toast('Ingen GPS-position ännu');const a={id:uid(),name:n,note:'',lat:pos.lat,lon:pos.lon,t:Date.now(),u:Date.now()};D.areas.push(a);p.areaId=a.id}else{if(isNew&&!v)return toast('Välj en plats för fyndet');p.areaId=v||null}if(p.cat!=='bil')D.lastArea=p.areaId}
@@ -393,7 +410,7 @@ $('#bCar').onclick=()=>{
   };
 };
 
-/* ---------- promenad ---------- */
+/* ---------- spår ---------- */
 let rec=null,recLine=null,recTimer=null,wake=null;
 function addPt(p){
   if(p.acc>40)return;
@@ -413,18 +430,18 @@ function startRec(r){
 }
 function stopRec(){
   clearInterval(recTimer);try{wake?.release()}catch(e){}
-  $('#rec').classList.remove('on');$('#bRec').classList.remove('on');$('#bRecL').textContent='Promenad';
+  $('#rec').classList.remove('on');$('#bRec').classList.remove('on');$('#bRecL').textContent='Spår';
   const r=rec;rec=null;map.removeLayer(recLine);try{localStorage.removeItem(KEY+'.rec')}catch(e){}
   r.dur=Date.now()-r.t;
-  open('Promenaden klar',`<div class="stat"><div><b>${fmtD(r.dist)}</b><small>sträcka</small></div><div><b>${fmtT(r.dur)}</b><small>tid</small></div><div><b>${r.pts.length}</b><small>punkter</small></div></div>
-    <label for="wName">Namn</label><input id="wName" placeholder="t.ex. Runt sjön" value="Promenad ${new Date(r.t).toLocaleDateString('sv-SE',{day:'numeric',month:'short'})}">
-    <div class="row"><button class="btn" id="wSave">Spara promenaden</button><button class="btn alt" id="wDrop">Släng</button></div>`);
-  $('#wSave').onclick=()=>{r.name=$('#wName').value.trim()||'Promenad';r.u=Date.now();D.walks.push(r);save();drawWalks();close();toast('Promenaden sparad')};
+  open('Spåret är klart',`<div class="stat"><div><b>${fmtD(r.dist)}</b><small>sträcka</small></div><div><b>${fmtT(r.dur)}</b><small>tid</small></div><div><b>${r.pts.length}</b><small>punkter</small></div></div>
+    <label for="wName">Namn</label><input id="wName" placeholder="t.ex. Runt sjön" value="Spår ${new Date(r.t).toLocaleDateString('sv-SE',{day:'numeric',month:'short'})}">
+    <div class="row"><button class="btn" id="wSave">Spara spåret</button><button class="btn alt" id="wDrop">Släng</button></div>`);
+  $('#wSave').onclick=()=>{r.name=$('#wName').value.trim()||'Spår';r.u=Date.now();D.walks.push(r);save();drawWalks();close();toast('Spåret sparat')};
   $('#wDrop').onclick=()=>{if($('#wDrop').dataset.sure){close()}else{$('#wDrop').dataset.sure=1;$('#wDrop').textContent='Tryck igen för att slänga'}};
 }
 $('#bRec').onclick=()=>{
   if(rec)return stopRec();
-  open('Spela in promenad',`<p>Spåret ritas på kartan medan du går. Låt appen vara öppen. Skärmen hålls tänd så länge det går, men iPhone pausar GPS:en om du låser skärmen eller byter app.</p>
+  open('Spela in spår',`<p>Spåret ritas på kartan medan du går. Låt appen vara öppen. Skärmen hålls tänd så länge det går, men iPhone pausar GPS:en om du låser skärmen eller byter app.</p>
     <div class="row"><button class="btn or" id="rGo">Starta</button></div>`);
   $('#rGo').onclick=()=>{close();startRec()};
 };
@@ -445,7 +462,7 @@ function drawWalks(){
 let tab='svamp';
 const openAreas=new Set(); /* platser som är utfällda i listan */
 function showList(){
-  const tabs=[['svamp','Platser'],['walks','Promenader'],['sync','Synka']];
+  const tabs=[['svamp','Platser'],['walks','Spår'],['sync','Synka']];
   let body='';
   if(tab==='svamp'){
     const ps=[...D.places].sort((a,b)=>b.t-a.t);
@@ -457,15 +474,15 @@ function showList(){
       (!ps.length&&!areas.length?'<p class="empty">Inga platser än. Tryck på Ny plats för att spara din svampskog. Sedan lägger du in fynden där.</p>':'');
   }else if(tab==='walks'){
     const ws=[...D.walks].sort((a,b)=>b.t-a.t);
-    body=ws.length?ws.map(w=>`<button class="item" data-w="${esc(w.id)}"><span class="ic" style="background:#7a3fb0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 18c4 0 3-6 8-6s4-6 8-6"/></svg></span><span class="t"><b>${esc(w.name)}</b><small>${fmtDate(w.t)} · ${fmtD(w.dist)} · ${fmtT(w.dur||0)}</small></span></button>`).join(''):'<p class="empty">Inga promenader än.</p>';
+    body=ws.length?ws.map(w=>`<button class="item" data-w="${esc(w.id)}"><span class="ic" style="background:#7a3fb0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 18c4 0 3-6 8-6s4-6 8-6"/></svg></span><span class="t"><b>${esc(w.name)}</b><small>${fmtDate(w.t)} · ${fmtD(w.dist)} · ${fmtT(w.dur||0)}</small></span></button>`).join(''):'<p class="empty">Inga spår än.</p>';
   }else{
-    body=`<p>Så flyttar du dina platser, fynd och promenader mellan iPhone och iPad:</p>
+    body=`<p>Så flyttar du dina platser, fynd och spår mellan iPhone och iPad:</p>
       <ol style="padding-left:20px;margin:6px 0"><li>Tryck på <b>Skicka mina data</b> och välj AirDrop till den andra enheten, eller spara filen i iCloud Drive.</li><li>På den andra enheten öppnar du Skogskartan och trycker på <b>Hämta data från fil</b>.</li></ol>
       <p class="note">Det som redan finns slås ihop. Inget skrivs över, och det du tagit bort försvinner också på den andra enheten.</p>
       <div class="row"><button class="btn" id="xOut">Skicka mina data</button></div>
       <div class="row"><label class="btn alt fpick">Hämta data från fil<input type="file" id="xIn" aria-label="Hämta data från fil"></label></div>
-      <div class="row"><button class="btn alt" id="xGpx">Exportera promenader som GPX</button></div>
-      <p class="note">${D.areas.length} platser, ${D.places.filter(p=>p.cat!=='bil').length} fynd och ${D.walks.length} promenader sparade på den här enheten.</p><p class="note">Skogskartan version ${VERSION}</p>`;
+      <div class="row"><button class="btn alt" id="xGpx">Exportera spår som GPX</button></div>
+      <p class="note">${D.areas.length} platser, ${D.places.filter(p=>p.cat!=='bil').length} fynd och ${D.walks.length} spår sparade på den här enheten.</p><p class="note">Skogskartan version ${VERSION}</p>`;
   }
   open('Mina saker',`<div class="tabs">${tabs.map(([k,n])=>`<button data-tab="${k}" class="${tab===k?'on':''}">${n}</button>`).join('')}</div>${body}`);
   $('#sbody').querySelector('.tabs').onclick=e=>{if(e.target.dataset.tab){tab=e.target.dataset.tab;showList()}};
@@ -483,7 +500,7 @@ function showList(){
 }
 $('#bList').onclick=showList;
 function itemHtml(p){return `<button class="item" data-p="${esc(p.id)}"><span class="ic" style="background:${CATS[p.cat].c}">${CATS[p.cat].svg.replace('<svg','<svg width="20" height="20"')}</span><span class="t"><b>${esc(p.name||CATS[p.cat].n)}</b><small>${esc(CATS[p.cat].n)} · ${fmtDate(p.t)}${me?' · '+fmtD(dist([me.lat,me.lon],[p.lat,p.lon])):''}</small></span></button>`}
-function bindItems(){$('#sbody').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const p=D.places.find(x=>x.id===b.dataset.p);close();goTo([[p.lat,p.lon]]);setTimeout(()=>{findLayer.addTo(map);[pinLayer,findLayer].forEach(g=>g.eachLayer(m=>{const l=m.getLatLng();if(m.getPopup()&&l.lat===p.lat&&l.lng===p.lon)m.openPopup()}))},350)})}
+function bindItems(){$('#sbody').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const p=D.places.find(x=>x.id===b.dataset.p);close();goTo([[p.lat,p.lon]]);setTimeout(()=>{findLayer.addTo(map);[pinLayer,findLayer].forEach(g=>g.eachLayer(m=>{if(m.pid===p.id)m.openPopup()}))},350)})}
 
 /* ---------- synk via fil ---------- */
 function markDeleted(id){D.del=D.del||{};D.del[id]=Date.now()}
@@ -522,7 +539,7 @@ async function importData(e){
   finishImport();skipAll.push(...a.skip,...p.skip,...w.skip);const skipped=skipAll.length;
   const add=a.add+p.add+w.add,upd=a.upd+p.upd+w.upd,gone=a.gone+p.gone+w.gone,cell=(n,t)=>`<div><b>${n}</b><small>${t}</small></div>`;
   open('Hämtningen är klar',`<div class="stat">${cell(add,'nya')}${cell(upd,'ändrade')}${cell(gone,'borttagna')}</div>
-    <p class="note">Filen innehöll ${cnt(a.file,'plats','platser')}, ${p.file} fynd (bilen inräknad) och ${cnt(w.file,'promenad','promenader')}.</p>
+    <p class="note">Filen innehöll ${cnt(a.file,'plats','platser')}, ${p.file} fynd (bilen inräknad) och ${cnt(w.file,'spår','spår')}.</p>
     ${!(a.file+p.file+w.file)?'<p>Filen är tom. Öppna Skogskartan på den andra enheten och kontrollera att dina saker finns där innan du skickar en ny fil.</p>':!(add+upd+gone+skipped)?'<p>Allt i filen fanns redan här.</p>':''}
     ${skipped?`<p>${cnt(skipped,'sak','saker')} i filen har tidigare tagits bort på den här enheten. Vill du ha tillbaka ${skipped===1?'den':'dem'}?</p><div class="row"><button class="btn or" id="iRest">Hämta tillbaka ${cnt(skipped,'sak','saker')}</button></div>`:''}
     <div class="row"><button class="btn${skipped?' alt':''}" id="iShow">Visa mina platser</button></div>`);
@@ -534,7 +551,7 @@ async function importData(e){
   });
 }
 function exportGpx(){
-  if(!D.walks.length)return toast('Inga promenader att exportera');
+  if(!D.walks.length)return toast('Inga spår att exportera');
   const trk=D.walks.map(w=>`<trk><name>${esc(w.name)}</name><trkseg>${w.pts.map(p=>`<trkpt lat="${p[0]}" lon="${p[1]}"><time>${new Date(p[2]).toISOString()}</time></trkpt>`).join('')}</trkseg></trk>`).join('');
   const wpt=[...D.areas.filter(hasPos).map(a=>({...a,cat:'annat'})),...D.places].map(p=>`<wpt lat="${p.lat}" lon="${p.lon}"><name>${esc(p.name||CATS[p.cat].n)}</name><desc>${esc(p.note)}</desc></wpt>`).join('');
   shareFile('skogskarta.gpx','application/gpx+xml',`<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="Skogskartan" xmlns="http://www.topografix.com/GPX/1/1">${wpt}${trk}</gpx>`);

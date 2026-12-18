@@ -7,6 +7,15 @@ Versionsnummer: STORT.MELLAN.LITET
 
 Vid varje ny version uppdateras `VERSION` i `index.html` och `V` i `sw.js`, så att telefonen hämtar den nya versionen.
 
+## 2.3.0 – 2026-12-18
+- Nytt fynd har färdiga val. Svamp: Kantarell, Trattkantarell och Karl Johan.
+  Bär: Blåbär, Lingon, Smultron, Hallon och Björnbär. Valet blir fyndets namn.
+- Flera fynd av samma sort på en plats numreras: Blåbär, Blåbär 2, Blåbär 3. Eget namn går fortfarande att skriva.
+- Rättat: rätt fynd öppnas från listan även när flera fynd har samma position.
+
+## 2.2.3 – 2026-12-18
+- Promenad heter nu spår i hela appen. Spår som redan är sparade behåller sina namn.
+
 ## 2.2.2 – 2026-12-18
 - Hämta data från fil: saker som tidigare tagits bort på enheten kan hämtas tillbaka med en knapp.
 
