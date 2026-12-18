@@ -130,6 +130,9 @@ textarea{min-height:76px;resize:vertical}
 }
 .pop b{display:block;font-size:16px}
 .pop p{margin:4px 0}
+/* Filfältet ligger osynligt över hela knappen, så att trycket går direkt till det på iPhone. */
+.fpick{position:relative;display:grid;place-items:center;margin:0;color:var(--ink);overflow:hidden}
+.fpick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;padding:0;cursor:pointer}
 .ml{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px}
 .ml span{flex:1 0 100%;font-size:14px;opacity:.7}
 .ml a,.pop .ml a{margin:0;flex:1 1 auto;min-height:44px;display:grid;place-items:center;padding:0 10px;border-radius:12px;background:#2a6fdb1f;color:var(--car);font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap}
@@ -177,7 +180,7 @@ textarea{min-height:76px;resize:vertical}
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION='2.2.0';
+const VERSION='2.2.1';
 const KEY='skogskarta.v1';
 const CATS={
   svamp:{n:'Svamp',c:'#d98e0f',svg:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.5 6.5C2.5 5 7 4 12 4s9.5 1 9.5 2.5c0 1-1.2 1.6-2.8 2.8C16 11.3 14.4 13 14 18.5c-.1 1.4-.8 2.5-2 2.5s-1.9-1.1-2-2.5C9.6 13 8 11.3 5.3 9.3 3.7 8.1 2.5 7.5 2.5 6.5Z"/><path d="M8 9.5l3 4M16 9.5l-3 4M12 9.5v4" stroke="#d98e0f" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg>'},
@@ -460,7 +463,7 @@ function showList(){
       <ol style="padding-left:20px;margin:6px 0"><li>Tryck på <b>Skicka mina data</b> och välj AirDrop till den andra enheten, eller spara filen i iCloud Drive.</li><li>På den andra enheten öppnar du Skogskartan och trycker på <b>Hämta data från fil</b>.</li></ol>
       <p class="note">Det som redan finns slås ihop. Inget skrivs över, och det du tagit bort försvinner också på den andra enheten.</p>
       <div class="row"><button class="btn" id="xOut">Skicka mina data</button></div>
-      <div class="row"><label class="btn alt" style="display:grid;place-items:center;margin:0;color:var(--ink)">Hämta data från fil<input type="file" id="xIn" accept=".json,application/json" hidden></label></div>
+      <div class="row"><label class="btn alt fpick">Hämta data från fil<input type="file" id="xIn" aria-label="Hämta data från fil"></label></div>
       <div class="row"><button class="btn alt" id="xGpx">Exportera promenader som GPX</button></div>
       <p class="note">${D.areas.length} platser, ${D.places.filter(p=>p.cat!=='bil').length} fynd och ${D.walks.length} promenader sparade på den här enheten.</p><p class="note">Skogskartan version ${VERSION}</p>`;
   }
@@ -493,17 +496,33 @@ function exportData(){
   const d=new Date().toISOString().slice(0,10);
   shareFile(`skogskarta-${d}.json`,'application/json',JSON.stringify({app:'skogskarta',v:2,areas:D.areas,places:D.places,walks:D.walks,del:D.del||{}}));
 }
-function importData(e){
-  const f=e.target.files[0];if(!f)return;
-  f.text().then(t=>{
-    const x=JSON.parse(t);if(x.app!=='skogskarta')throw 0;
-    D.del=Object.assign(D.del||{},x.del||{});
-    const merge=(mine,theirs)=>{const m=new Map(mine.map(o=>[o.id,o]));for(const o of theirs||[]){const a=m.get(o.id);if(!a||(o.u||o.t)>(a.u||a.t))m.set(o.id,o)}return[...m.values()].filter(o=>!D.del[o.id])};
-    const before=D.places.length+D.walks.length+D.areas.length;
-    D.areas=merge(D.areas,x.areas);D.places=merge(D.places,x.places);D.walks=merge(D.walks,x.walks);
-    const cars=D.places.filter(p=>p.cat==='bil').sort((a,b)=>b.t-a.t);cars.slice(1).forEach(c=>{D.places=D.places.filter(p=>p!==c)});
-    save();fixAreas();drawPins();drawWalks();toast(`Klart – ${Math.max(0,D.places.length+D.walks.length+D.areas.length-before)} nya saker`);showList();
-  }).catch(()=>toast('Filen kunde inte läsas'));
+/* Resultatet visas i rutan tills man stänger den. En kort toast är lätt att missa när filväljaren stängs. */
+async function importData(e){
+  const inp=e.target,f=inp.files[0];if(!f)return;
+  const fail=m=>{inp.value='';open('Hämtningen misslyckades',`<p>${m}</p><p class="note">Fil: ${esc(f.name)} (${f.size} byte)</p><div class="row"><button class="btn" id="iBack">Försök igen</button></div>`);$('#iBack').onclick=()=>{tab='sync';showList()}};
+  open('Hämtar…',`<p>Läser ${esc(f.name)}</p>`);
+  let txt,x;
+  try{txt=await f.text()}catch(err){return fail('Filen gick inte att öppna. Ligger den i iCloud Drive kan den behöva laddas ner i appen Filer först.')}
+  try{x=JSON.parse(txt)}catch(err){return fail('Det här är inte en fil från Skogskartan. Välj filen som heter skogskarta- och ett datum.')}
+  if(x?.app!=='skogskarta')return fail('Det här är inte en fil från Skogskartan. Välj filen som heter skogskarta- och ett datum.');
+  const mineDel=D.del||{},skip=o=>mineDel[o.id]&&!(x.del||{})[o.id];
+  D.del=Object.assign({},mineDel,x.del||{});
+  let skipped=0;
+  const merge=(mine,theirs)=>{
+    const m=new Map(mine.map(o=>[o.id,o])),n={mine,add:0,upd:0,gone:0,file:(theirs||[]).length};
+    for(const o of theirs||[]){const a=m.get(o.id);if(D.del[o.id]){if(skip(o))skipped++;continue}if(!a){n.add++;m.set(o.id,o)}else if((o.u||o.t)>(a.u||a.t)){n.upd++;m.set(o.id,o)}}
+    n.list=[...m.values()].filter(o=>{if(D.del[o.id]){n.gone++;return false}return true});return n};
+  const a=merge(D.areas,x.areas),p=merge(D.places,x.places),w=merge(D.walks,x.walks);
+  D.areas=a.list;D.places=p.list;D.walks=w.list;
+  const cars=D.places.filter(q=>q.cat==='bil').sort((q,z)=>z.t-q.t);cars.slice(1).forEach(c=>{D.places=D.places.filter(q=>q!==c)});
+  save();fixAreas();drawPins();drawWalks();
+  const add=a.add+p.add+w.add,upd=a.upd+p.upd+w.upd,gone=a.gone+p.gone+w.gone,cell=(n,t)=>`<div><b>${n}</b><small>${t}</small></div>`;
+  open('Hämtningen är klar',`<div class="stat">${cell(add,'nya')}${cell(upd,'ändrade')}${cell(gone,'borttagna')}</div>
+    <p class="note">Filen innehöll ${a.file} platser, ${p.file} fynd (bilen inräknad) och ${w.file} promenader.</p>
+    ${!(a.file+p.file+w.file)?'<p>Filen är tom. Öppna Skogskartan på den andra enheten och kontrollera att dina saker finns där innan du skickar en ny fil.</p>':!(add+upd+gone+skipped)?'<p>Allt i filen fanns redan här.</p>':''}
+    ${skipped?`<p>${skipped} saker hoppades över, eftersom de har tagits bort på den här enheten.</p>`:''}
+    <div class="row"><button class="btn" id="iShow">Visa mina platser</button></div>`);
+  $('#iShow').onclick=()=>{tab='svamp';showList()};
 }
 function exportGpx(){
   if(!D.walks.length)return toast('Inga promenader att exportera');

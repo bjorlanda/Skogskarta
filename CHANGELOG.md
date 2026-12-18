@@ -7,6 +7,11 @@ Versionsnummer: STORT.MELLAN.LITET
 
 Vid varje ny version uppdateras `VERSION` i `index.html` och `V` i `sw.js`, så att telefonen hämtar den nya versionen.
 
+## 2.2.1 – 2026-12-18
+- Hämta data från fil: resultatet visas i rutan tills du stänger den, med vad filen innehöll och vad
+  som är nytt, ändrat, borttaget eller överhoppat. Fel förklaras i klartext.
+- Knappen fungerar säkrare på iPhone, alla filer går att välja och samma fil kan väljas igen.
+
 ## 2.2.0 – 2026-12-18
 - Fynd, platser och promenader kan visas i Apple Kartor, Google Maps och Magic Earth.
   Det ersätter vägbeskrivningen. Gå till bilen fungerar som förut.
