@@ -27,6 +27,17 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .chip{background:var(--card);border-radius:22px;box-shadow:0 2px 10px #0003;height:44px;padding:0 14px;display:flex;align-items:center;gap:8px;font-weight:600}
 #rec{display:none;background:var(--acc);color:#fff}
 #rec.on{display:flex}
+.naving #rec .rl{display:none}
+#nav{display:none;flex:1 1 0;max-width:420px;height:52px;border-radius:26px;background:var(--g);color:#fff;padding:0 4px 0 12px;gap:10px}
+.naving #nav{display:flex}
+#navA{flex:none;width:32px;height:32px;transform:rotate(calc(var(--brg,0deg) - var(--hdg,0deg)))}
+#nav .nt{flex:1;display:flex;flex-direction:column;line-height:1.2}
+#nav b,#nav small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#navD{font-size:18px;font-variant-numeric:tabular-nums}
+#navN{font-size:13px;font-weight:500;opacity:.9}
+#navX{flex:none;width:44px;height:44px;border-radius:50%;font-size:22px;color:#fff}
+#nav.here{background:var(--car)}
+#nav.wait #navA{opacity:.35}
 #rec b{font-variant-numeric:tabular-nums}
 .side{position:fixed;right:12px;top:calc(env(safe-area-inset-top) + 64px);display:flex;flex-direction:column;gap:8px;z-index:500}
 .rnd{width:48px;height:48px;border-radius:50%;background:var(--card);box-shadow:0 2px 10px #0003;display:grid;place-items:center}
@@ -150,6 +161,9 @@ textarea{min-height:76px;resize:vertical}
 .ml span{flex:1 0 100%;font-size:14px;opacity:.7}
 .ml a,.pop .ml a{margin:0;flex:1 1 auto;min-height:44px;display:grid;place-items:center;padding:0 10px;border-radius:12px;background:#2a6fdb1f;color:var(--car);font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap}
 .pop .ml a{font-size:13px;padding:0 6px}
+.pop .act{display:flex;gap:8px;margin-top:10px}
+.pop .act button{margin:0;flex:1;min-height:44px;border-radius:12px;background:var(--line);color:var(--ink);font-size:15px}
+.pop .act .go{flex:2;background:var(--g);color:#fff;font-weight:700}
 .crd{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:10px 0 4px;font-size:14px;line-height:1.35;font-variant-numeric:tabular-nums}
 .crd dt{opacity:.7}
 .crd dd{margin:0;user-select:text;-webkit-user-select:text}
@@ -160,7 +174,8 @@ textarea{min-height:76px;resize:vertical}
 <div id="map"></div>
 
 <div id="top">
-  <div class="chip" id="rec">● Spelar in <b id="recT">0:00</b> · <b id="recD">0,00 km</b></div>
+  <div class="chip" id="nav" role="status"><svg id="navA" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 19.5 21 12 16.8 4.5 21Z" fill="currentColor"/></svg><span class="nt"><b id="navD"></b><small id="navN"></small></span><button id="navX" aria-label="Avsluta Gå till">×</button></div>
+  <div class="chip" id="rec">● <span class="rl">Spelar in</span> <b id="recT">0:00</b> · <b id="recD">0,00 km</b></div>
 </div>
 <div class="side">
   <button class="rnd" id="bLoc" aria-label="Visa min position"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
@@ -194,7 +209,7 @@ textarea{min-height:76px;resize:vertical}
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION='2.4.0';
+const VERSION='2.5.0';
 const KEY='skogskarta.v1';
 const CATS={
   svamp:{n:'Svamp',c:'#d98e0f',svg:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.5 6.5C2.5 5 7 4 12 4s9.5 1 9.5 2.5c0 1-1.2 1.6-2.8 2.8C16 11.3 14.4 13 14 18.5c-.1 1.4-.8 2.5-2 2.5s-1.9-1.1-2-2.5C9.6 13 8 11.3 5.3 9.3 3.7 8.1 2.5 7.5 2.5 6.5Z"/><path d="M8 9.5l3 4M16 9.5l-3 4M12 9.5v4" stroke="#d98e0f" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg>'},
@@ -231,6 +246,7 @@ function onPos(p){
   else{meMk.setLatLng(ll);acc.setLatLng(ll).setRadius(me.acc)}
   if(first||follow){map.setView(ll,first?15:map.getZoom());first=false}
   if(rec)addPt(me);
+  navTick();
 }
 function onErr(e){toast(e.code===1?'Tillåt platstjänster för Safari i Inställningar → Integritet → Platstjänster':'Hittar inte din position just nu')}
 if('geolocation' in navigator)navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:3000,timeout:20000});
@@ -270,13 +286,14 @@ function setCmp(on){
   if(on)cmpTimer=setTimeout(()=>{if(cmpOn&&!cmpSeen){setCmp(false);toast('Hittar ingen kompass på den här enheten')}},4000);
   else document.documentElement.style.removeProperty('--hdg');
 }
-$('#bCmp').onclick=async()=>{
-  if(cmpOn)return setCmp(false);
+$('#bCmp').onclick=()=>cmpOn?setCmp(false):startCmp();
+async function startCmp(){
+  if(cmpOn)return;
   /* iPhone och iPad frågar om lov, och frågan måste komma direkt från ett tryck */
   const ask=window.DeviceOrientationEvent?.requestPermission;
   if(ask){try{if(await ask.call(DeviceOrientationEvent)!=='granted')return toast('Kompassen fick inte tillåtelse. Stäng appen helt, öppna den igen och tryck på Tillåt.')}catch(e){return toast('Kompassen kunde inte startas')}}
   setCmp(true);
-};
+}
 
 /* ---------- hjälp ---------- */
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',2600)}
@@ -339,13 +356,14 @@ function showArea(id){
   const near=me&&f.length?f.reduce((b,p)=>dist([me.lat,me.lon],[p.lat,p.lon])<dist([me.lat,me.lon],[b.lat,b.lon])?p:b):null;
   open(a.name,`${a.note?`<p>${esc(a.note)}</p>`:''}<p class="note">${f.length} fynd${near?' · närmaste '+fmtD(dist([me.lat,me.lon],[near.lat,near.lon]))+' bort':''}</p>
     ${f.length?f.map(itemHtml).join(''):'<p class="empty">Inga fynd på den här platsen än.</p>'}
-    <div class="row"><button class="btn" id="aAdd">Nytt fynd här</button></div>
+    <div class="row">${hasPos(a)?'<button class="btn" id="aGo">Gå till</button>':''}<button class="btn${hasPos(a)?' alt':''}" id="aAdd">Nytt fynd här</button></div>
     <div class="row"><button class="btn alt" id="aEdit">Ändra eller ta bort platsen</button></div>${hasPos(a)?mapLinks(a.lat,a.lon,a.name)+coordHtml(a):''}`);
   bindItems();
   const pts=[...f,...(hasPos(a)?[a]:[])].map(p=>[p.lat,p.lon]);
   if(pts.length)goTo(pts);else toast('Platsen har ingen position än. Tryck på Ändra för att lägga in den.');
   $('#aAdd').onclick=()=>placeForm(newFind(a.id),true);
   $('#aEdit').onclick=()=>areaForm(a,false);
+  $('#aGo')&&($('#aGo').onclick=()=>{close();startNav(a.id)});
 }
 function areaForm(a,isNew){
   const w={where:isNew?(me?'me':'aim'):hasPos(a)?'keep':'aim'};
@@ -383,11 +401,11 @@ function drawPins(){
     m.pid=p.id;
     m.bindPopup(()=>{
       const d=me?' · '+fmtD(dist([me.lat,me.lon],[p.lat,p.lon]))+' bort':'';
-      return `<div class="pop"><b>${esc(p.name||CATS[p.cat].n)}</b><small>${esc(CATS[p.cat].n)}${areaOf(p.areaId)?' · '+esc(areaOf(p.areaId).name):''} · ${fmtDate(p.t)}${d}</small>${p.note?`<p>${esc(p.note)}</p>`:''}${coordHtml(p)}${mapLinks(p.lat,p.lon,findName(p))}<button data-edit="${esc(p.id)}">Ändra</button></div>`},POP);
+      return `<div class="pop"><b>${esc(p.name||CATS[p.cat].n)}</b><small>${esc(CATS[p.cat].n)}${areaOf(p.areaId)?' · '+esc(areaOf(p.areaId).name):''} · ${fmtDate(p.t)}${d}</small>${p.note?`<p>${esc(p.note)}</p>`:''}${coordHtml(p)}${mapLinks(p.lat,p.lon,findName(p))}<div class="act"><button class="go" data-go="${esc(p.id)}">Gå till</button><button data-edit="${esc(p.id)}">Ändra</button></div></div>`},POP);
   }
-  syncFinds();
+  syncFinds();navTick();
 }
-map.on('popupopen',e=>{const b=e.popup.getElement().querySelector('[data-edit]');if(b)b.onclick=()=>{map.closePopup();editPlace(b.dataset.edit)}});
+map.on('popupopen',e=>{const b=e.popup.getElement().querySelector('[data-edit]');if(b)b.onclick=()=>{map.closePopup();editPlace(b.dataset.edit)};const g=e.popup.getElement().querySelector('[data-go]');if(g)g.onclick=()=>{map.closePopup();startNav(g.dataset.go)}});
 
 /* Färdiga val. Valet blir fyndets namn, och flera av samma sort på en plats numreras: Blåbär, Blåbär 2, Blåbär 3. */
 const KINDS={svamp:['Kantarell','Trattkantarell','Karl Johan'],bar:['Blåbär','Lingon','Smultron','Hallon','Björnbär']};
@@ -456,6 +474,41 @@ $('#bCar').onclick=()=>{
 
 /* ---------- spår ---------- */
 let rec=null,recLine=null,recTimer=null,wake=null;
+
+/* ---------- gå till ---------- */
+/* Pilen visar fågelvägen till målet. Med kompassen på vrider den sig efter hur man håller enheten, annars gäller norr uppåt. */
+let nav=null,navLine=null;
+const navObj=id=>D.places.find(p=>p.id===id)||D.areas.find(a=>a.id===id&&hasPos(a));
+const bearing=(a,b)=>{const q=Math.PI/180,y=Math.sin((b.lon-a.lon)*q)*Math.cos(b.lat*q),x=Math.cos(a.lat*q)*Math.sin(b.lat*q)-Math.sin(a.lat*q)*Math.cos(b.lat*q)*Math.cos((b.lon-a.lon)*q);return(Math.atan2(y,x)/q+360)%360};
+function startNav(id,resumed){
+  const o=navObj(id);if(!o)return;
+  if(!resumed)startCmp();
+  nav={id,fit:true,here:false,t:resumed||Date.now()};
+  try{localStorage.setItem(KEY+'.nav',JSON.stringify({id,t:nav.t}))}catch(e){}
+  document.documentElement.classList.add('naving');keepAwake();navTick();
+}
+function stopNav(){
+  nav=null;if(navLine){map.removeLayer(navLine);navLine=null}
+  try{localStorage.removeItem(KEY+'.nav')}catch(e){}
+  document.documentElement.classList.remove('naving');if(!rec)try{wake?.release()}catch(e){}
+}
+$('#navX').onclick=stopNav;
+function navTick(){
+  if(!nav)return;
+  const o=navObj(nav.id);if(!o)return stopNav();
+  $('#navN').textContent=o.cat?findName(o):o.name;
+  $('#nav').classList.toggle('wait',!me);
+  if(!me){$('#navD').textContent='Söker position…';return}
+  const d=dist([me.lat,me.lon],[o.lat,o.lon]),b=bearing(me,o),pts=[[me.lat,me.lon],[o.lat,o.lon]];
+  document.documentElement.style.setProperty('--brg',b.toFixed(1)+'deg');
+  if(navLine)navLine.setLatLngs(pts);else navLine=L.polyline(pts,{color:'#2a6fdb',weight:4,dashArray:'2 9',lineCap:'round',interactive:false}).addTo(map);
+  /* Framme inom 15 m, eller 25 m när GPS:en är osäker. Marginalen gör att det inte hoppar fram och tillbaka. */
+  const lim=me.acc>15?25:15;
+  if(!nav.here&&d<=lim){nav.here=true;toast('Du är framme. Titta dig omkring!')}else if(nav.here&&d>lim+20)nav.here=false;
+  $('#nav').classList.toggle('here',nav.here);
+  $('#navD').textContent=(nav.here?'Framme · ':'')+fmtD(d)+' '+DIRS[Math.round(b/45)%8];
+  if(nav.fit){nav.fit=false;goTo(pts)}
+}
 function addPt(p){
   if(p.acc>40)return;
   const pt=[+p.lat.toFixed(6),+p.lon.toFixed(6),p.t],last=rec.pts[rec.pts.length-1];
@@ -464,7 +517,7 @@ function addPt(p){
   try{localStorage.setItem(KEY+'.rec',JSON.stringify(rec))}catch(e){}
 }
 async function keepAwake(){try{wake=await navigator.wakeLock?.request('screen')}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(rec&&document.visibilityState==='visible')keepAwake()});
+document.addEventListener('visibilitychange',()=>{if((rec||nav)&&document.visibilityState==='visible')keepAwake()});
 function startRec(r){
   rec=r||{id:uid(),t:Date.now(),pts:[],dist:0};
   recLine=L.polyline(rec.pts.map(p=>[p[0],p[1]]),{color:'#e8692a',weight:5}).addTo(map);
@@ -473,7 +526,7 @@ function startRec(r){
   keepAwake();if(me)addPt(me);
 }
 function stopRec(){
-  clearInterval(recTimer);try{wake?.release()}catch(e){}
+  clearInterval(recTimer);if(!nav)try{wake?.release()}catch(e){}
   $('#rec').classList.remove('on');$('#bRec').classList.remove('on');$('#bRecL').textContent='Spår';
   const r=rec;rec=null;map.removeLayer(recLine);try{localStorage.removeItem(KEY+'.rec')}catch(e){}
   r.dur=Date.now()-r.t;
@@ -609,6 +662,8 @@ $('#bLayerM').onclick=$('#bLayer').onclick=()=>{
 };
 
 fixAreas();drawPins();drawWalks();
+/* iPhone kan starta om appen när man byter app: fortsätt till samma mål. */
+try{const n=JSON.parse(localStorage.getItem(KEY+'.nav'));if(n&&Date.now()-n.t<6*3600e3){startNav(n.id,n.t);if(nav)toast('Fortsätter till målet. Tryck på kompassen för att få riktning.')}}catch(e){}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>

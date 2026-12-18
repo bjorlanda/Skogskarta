@@ -7,6 +7,10 @@ Versionsnummer: STORT.MELLAN.LITET
 
 Vid varje ny version uppdateras `VERSION` i `index.html` och `V` i `sw.js`, så att telefonen hämtar den nya versionen.
 
+## 2.5.0 – 2026-12-18
+- Gå till: navigera till ett fynd, en plats eller bilen direkt i appen. En pil visar riktningen, avståndet räknas
+  ner och en linje visas på kartan. Pilen visar fågelvägen. Appen säger till när du är framme.
+
 ## 2.4.0 – 2026-12-18
 - Kompass på kartan: en knapp visar var norr är och riktningen i grader, och en kägla vid den blå pricken
   visar åt vilket håll enheten pekar. Kartan har fortfarande norr uppåt.
