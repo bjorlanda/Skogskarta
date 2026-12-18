@@ -7,6 +7,11 @@ Versionsnummer: STORT.MELLAN.LITET
 
 Vid varje ny version uppdateras `VERSION` i `index.html` och `V` i `sw.js`, så att telefonen hämtar den nya versionen.
 
+## 2.0.1 – 2026-12-18
+- När du öppnar en plats, ett fynd, bilen eller en promenad går kartan dit och stannar kvar.
+  GPS:en flyttar inte längre bort kartan. Tryck på siktknappen för att gå tillbaka till dig.
+- iPhone: platsens nål syns ovanför rutan i stället för att hamna bakom den.
+
 ## 2.0.0 – 2026-12-18
 - Områden är borta. Nu finns platser, t.ex. Slangen, med fynd i. Platsen har en egen nål med namnet på kartan.
 - Gamla områden blir platser automatiskt, med nålen mitt bland fynden. Fynden finns kvar.

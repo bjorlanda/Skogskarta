@@ -170,7 +170,7 @@ textarea{min-height:76px;resize:vertical}
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION='2.0.0';
+const VERSION='2.0.1';
 const KEY='skogskarta.v1';
 const CATS={
   svamp:{n:'Svamp',c:'#d98e0f',svg:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.5 6.5C2.5 5 7 4 12 4s9.5 1 9.5 2.5c0 1-1.2 1.6-2.8 2.8C16 11.3 14.4 13 14 18.5c-.1 1.4-.8 2.5-2 2.5s-1.9-1.1-2-2.5C9.6 13 8 11.3 5.3 9.3 3.7 8.1 2.5 7.5 2.5 6.5Z"/><path d="M8 9.5l3 4M16 9.5l-3 4M12 9.5v4" stroke="#d98e0f" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg>'},
@@ -211,7 +211,14 @@ function onPos(p){
 function onErr(e){toast(e.code===1?'Tillåt platstjänster för Safari i Inställningar → Integritet → Platstjänster':'Hittar inte din position just nu')}
 if('geolocation' in navigator)navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:3000,timeout:20000});
 $('#bLoc').onclick=()=>{if(!me)return toast('Söker position…');follow=!follow;$('#bLoc').classList.toggle('follow',follow);map.setView([me.lat,me.lon],Math.max(map.getZoom(),15));toast(follow?'Kartan följer dig':'Kartan följer inte längre')};
-map.on('dragstart',()=>{if(follow){follow=false;$('#bLoc').classList.remove('follow')}});
+/* GPS:en får inte flytta kartan när man själv har valt vad man vill titta på. */
+function holdMap(){first=false;follow=false;$('#bLoc').classList.remove('follow')}
+map.on('dragstart',holdMap);
+function goTo(pts){
+  holdMap();map.stop();
+  const cover=!wide.matches&&$('#sheet').classList.contains('on')?$('#sheet').offsetHeight:0;
+  map.fitBounds(L.latLngBounds(pts),{paddingTopLeft:[40,60],paddingBottomRight:[40,cover+40],maxZoom:17,animate:false});
+}
 
 /* ---------- hjälp ---------- */
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',2600)}
@@ -272,7 +279,7 @@ function showArea(id){
     <div class="row"><button class="btn alt" id="aEdit">Ändra eller ta bort platsen</button></div>`);
   bindItems();
   const pts=[...f,...(hasPos(a)?[a]:[])].map(p=>[p.lat,p.lon]);
-  if(pts.length)map.fitBounds(L.latLngBounds(pts),{padding:[40,40],maxZoom:17});
+  if(pts.length)goTo(pts);else toast('Platsen har ingen position än. Tryck på Ändra för att lägga in den.');
   $('#aAdd').onclick=()=>placeForm(newFind(a.id),true);
   $('#aEdit').onclick=()=>areaForm(a,false);
 }
@@ -359,7 +366,7 @@ $('#bCar').onclick=()=>{
       <div class="row"><button class="btn alt" id="cShow">Visa på kartan</button><a class="btn" style="display:grid;place-items:center;text-decoration:none" href="https://maps.apple.com/?daddr=${car.lat},${car.lon}&dirflg=w">Gå till bilen</a></div>`:'<p class="note">Ingen parkering sparad.</p>'}
     <div class="row"><button class="btn or" id="cPark">Bilen står här nu</button></div>
     <p class="note">Med en AirTag i bilen ser du den också i appen Hitta objekt på Apple Watch.</p>`);
-  $('#cShow')&&($('#cShow').onclick=()=>{close();map.setView([car.lat,car.lon],17)});
+  $('#cShow')&&($('#cShow').onclick=()=>{close();goTo([[car.lat,car.lon]])});
   $('#cPark').onclick=()=>{
     if(!me)return toast('Ingen GPS-position ännu');
     D.places=D.places.filter(p=>{if(p.cat==='bil'){markDeleted(p.id);return false}return true});
@@ -448,7 +455,7 @@ function showList(){
   $('#sbody').querySelectorAll('.gn').forEach(b=>b.onclick=()=>showArea(b.dataset.a));
   $('#sbody').querySelectorAll('.ga').forEach(b=>b.onclick=()=>{const id=b.dataset.x,on=!openAreas.has(id);openAreas[on?'add':'delete'](id);b.setAttribute('aria-expanded',String(on));b.parentElement.nextElementSibling.hidden=!on});
   $('#lDraw')&&($('#lDraw').onclick=()=>areaForm({id:uid(),name:'',note:''},true));
-  $('#sbody').querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{const w=D.walks.find(x=>x.id===b.dataset.w);shownWalk=w.id;drawWalks();close();if(w.pts.length>1)map.fitBounds(L.latLngBounds(w.pts.map(p=>[p[0],p[1]])),{padding:[40,40]});
+  $('#sbody').querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{const w=D.walks.find(x=>x.id===b.dataset.w);shownWalk=w.id;drawWalks();close();if(w.pts.length>1)goTo(w.pts.map(p=>[p[0],p[1]]));
     setTimeout(()=>open(w.name,`<div class="stat"><div><b>${fmtD(w.dist)}</b><small>sträcka</small></div><div><b>${fmtT(w.dur||0)}</b><small>tid</small></div><div><b>${new Date(w.t).toLocaleDateString('sv-SE',{day:'numeric',month:'short'})}</b><small>datum</small></div></div>
       <div class="row"><button class="btn alt" id="wHide">Visa kartan</button><button class="btn warn" id="wDel">Ta bort</button></div>`),50);
     setTimeout(()=>{$('#wHide').onclick=close;$('#wDel').onclick=()=>{if($('#wDel').dataset.sure){D.walks=D.walks.filter(x=>x.id!==w.id);markDeleted(w.id);save();drawWalks();close();toast('Borttagen')}else{$('#wDel').dataset.sure=1;$('#wDel').textContent='Tryck igen för att ta bort'}}},80)});
@@ -458,7 +465,7 @@ function showList(){
 }
 $('#bList').onclick=showList;
 function itemHtml(p){return `<button class="item" data-p="${esc(p.id)}"><span class="ic" style="background:${CATS[p.cat].c}">${CATS[p.cat].svg.replace('<svg','<svg width="20" height="20"')}</span><span class="t"><b>${esc(p.name||CATS[p.cat].n)}</b><small>${esc(CATS[p.cat].n)} · ${fmtDate(p.t)}${me?' · '+fmtD(dist([me.lat,me.lon],[p.lat,p.lon])):''}</small></span></button>`}
-function bindItems(){$('#sbody').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const p=D.places.find(x=>x.id===b.dataset.p);close();map.setView([p.lat,p.lon],17);setTimeout(()=>{findLayer.addTo(map);[pinLayer,findLayer].forEach(g=>g.eachLayer(m=>{const l=m.getLatLng();if(m.getPopup()&&l.lat===p.lat&&l.lng===p.lon)m.openPopup()}))},350)})}
+function bindItems(){$('#sbody').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const p=D.places.find(x=>x.id===b.dataset.p);close();goTo([[p.lat,p.lon]]);setTimeout(()=>{findLayer.addTo(map);[pinLayer,findLayer].forEach(g=>g.eachLayer(m=>{const l=m.getLatLng();if(m.getPopup()&&l.lat===p.lat&&l.lng===p.lon)m.openPopup()}))},350)})}
 
 /* ---------- synk via fil ---------- */
 function markDeleted(id){D.del=D.del||{};D.del[id]=Date.now()}
