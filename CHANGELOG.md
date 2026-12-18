@@ -7,6 +7,10 @@ Versionsnummer: STORT.MELLAN.LITET
 
 Vid varje ny version uppdateras `VERSION` i `index.html` och `V` i `sw.js`, så att telefonen hämtar den nya versionen.
 
+## 2.4.0 – 2026-12-18
+- Kompass på kartan: en knapp visar var norr är och riktningen i grader, och en kägla vid den blå pricken
+  visar åt vilket håll enheten pekar. Kartan har fortfarande norr uppåt.
+
 ## 2.3.0 – 2026-12-18
 - Nytt fynd har färdiga val. Svamp: Kantarell, Trattkantarell och Karl Johan.
   Bär: Blåbär, Lingon, Smultron, Hallon och Björnbär. Valet blir fyndets namn.

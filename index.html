@@ -100,6 +100,15 @@ textarea{min-height:76px;resize:vertical}
 .apin{position:relative;width:40px;height:40px}
 .apin .pin{width:40px;height:40px;background:var(--g)}
 .apin span{position:absolute;top:44px;left:50%;transform:translateX(-50%);max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--g);color:#fff;font:600 13px/1.3 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;padding:4px 10px;border-radius:12px;box-shadow:0 1px 5px #0005}
+.hd{display:none;position:absolute;left:50%;top:50%;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;background:conic-gradient(from -28deg,#2a6fdb99 0 56deg,transparent 56deg);-webkit-mask:radial-gradient(circle,#000 12%,transparent 70%);mask:radial-gradient(circle,#000 12%,transparent 70%);pointer-events:none;transform:rotate(var(--hdg,0deg))}
+.cmp .hd{display:block}
+.me{position:relative}
+#bCmp{position:relative}
+#bCmp svg{width:42px;height:42px}
+#cmpN{transform-origin:12px 12px;transform:rotate(calc(-1*var(--hdg,0deg)))}
+#cmpT{display:none;position:absolute;right:56px;top:8px;height:32px;padding:0 12px;border-radius:16px;background:var(--card);box-shadow:0 2px 10px #0003;font-weight:700;font-size:15px;line-height:32px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cmp #cmpT:not(:empty){display:block}
+.cmp #bCmp{box-shadow:0 0 0 3px var(--car),0 2px 10px #0003}
 .me{width:18px;height:18px;border-radius:50%;background:var(--car);border:3px solid #fff;box-shadow:0 0 0 6px #2a6fdb40}
 #side{display:contents}
 #brand,#bar #bLayerM,#bMenu{display:none}
@@ -155,6 +164,7 @@ textarea{min-height:76px;resize:vertical}
 </div>
 <div class="side">
   <button class="rnd" id="bLoc" aria-label="Visa min position"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+  <button class="rnd" id="bCmp" aria-label="Kompass" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none"><g id="cmpN"><path d="M12 2.5 15.5 12h-7Z" fill="#d93025"/><path d="M12 21.5 8.5 12h7Z" fill="currentColor" opacity=".45"/></g></svg><span id="cmpT"></span></button>
   <button class="rnd" id="bLayer" aria-label="Byt karta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 8l10 5 10-5-10-5Z"/><path d="m2 13 10 5 10-5"/></svg></button>
 </div>
 <button class="rnd" id="bMenu" aria-controls="side" aria-expanded="true" aria-label="Dölj menyn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path id="bMenuP" d="m14 6-6 6 6 6"/></svg></button>
@@ -184,7 +194,7 @@ textarea{min-height:76px;resize:vertical}
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION='2.3.0';
+const VERSION='2.4.0';
 const KEY='skogskarta.v1';
 const CATS={
   svamp:{n:'Svamp',c:'#d98e0f',svg:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.5 6.5C2.5 5 7 4 12 4s9.5 1 9.5 2.5c0 1-1.2 1.6-2.8 2.8C16 11.3 14.4 13 14 18.5c-.1 1.4-.8 2.5-2 2.5s-1.9-1.1-2-2.5C9.6 13 8 11.3 5.3 9.3 3.7 8.1 2.5 7.5 2.5 6.5Z"/><path d="M8 9.5l3 4M16 9.5l-3 4M12 9.5v4" stroke="#d98e0f" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg>'},
@@ -217,7 +227,7 @@ let me=null,meMk=null,acc=null,follow=false,first=true;
 function onPos(p){
   me={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy,t:Date.now()};
   const ll=[me.lat,me.lon];
-  if(!meMk){meMk=L.marker(ll,{icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[18,18]}),zIndexOffset:1000}).addTo(map);acc=L.circle(ll,{radius:me.acc,weight:1,color:'#2a6fdb',fillOpacity:.08}).addTo(map)}
+  if(!meMk){meMk=L.marker(ll,{icon:L.divIcon({className:'',html:'<div class="hd"></div><div class="me"></div>',iconSize:[18,18]}),zIndexOffset:1000}).addTo(map);acc=L.circle(ll,{radius:me.acc,weight:1,color:'#2a6fdb',fillOpacity:.08}).addTo(map)}
   else{meMk.setLatLng(ll);acc.setLatLng(ll).setRadius(me.acc)}
   if(first||follow){map.setView(ll,first?15:map.getZoom());first=false}
   if(rec)addPt(me);
@@ -233,6 +243,40 @@ function goTo(pts){
   const cover=!wide.matches&&$('#sheet').classList.contains('on')?$('#sheet').offsetHeight:0;
   map.fitBounds(L.latLngBounds(pts),{paddingTopLeft:[40,60],paddingBottomRight:[40,cover+40],maxZoom:17,animate:false});
 }
+
+/* ---------- kompass ---------- */
+/* Kartan har alltid norr uppåt. Nålen på knappen pekar mot norr och käglan vid pricken visar åt vilket håll enheten pekar. */
+let cmpOn=false,cmpSeen=false,cmpTurn=null,cmpWarned=false,cmpTimer=null;
+const DIRS=['N','NO','O','SO','S','SV','V','NV'];
+const screenTurn=()=>Number(window.orientation??screen.orientation?.angle??0)||0;
+function onHeading(e){
+  let h=null;
+  if(Number.isFinite(e.webkitCompassHeading)){if(e.webkitCompassAccuracy<0)return;h=e.webkitCompassHeading}
+  else if(e.absolute&&Number.isFinite(e.alpha))h=360-e.alpha;
+  if(h===null||!cmpOn)return;
+  cmpSeen=true;
+  h=((h+screenTurn())%360+360)%360;
+  /* närmaste vägen runt, så att nålen inte snurrar ett helt varv vid norr */
+  if(cmpTurn===null)cmpTurn=h;else{const d=((h-cmpTurn)%360+540)%360-180;cmpTurn+=Math.abs(d)>40?d:d*.35}
+  const v=Math.round((cmpTurn%360+360)%360)%360;
+  document.documentElement.style.setProperty('--hdg',cmpTurn.toFixed(1)+'deg');
+  $('#cmpT').textContent=v+'° '+DIRS[Math.round(v/45)%8];
+  if(e.webkitCompassAccuracy>35&&!cmpWarned){cmpWarned=true;toast('Kompassen är osäker. Rör enheten i en åtta för att kalibrera den.')}
+}
+function setCmp(on){
+  cmpOn=on;cmpSeen=false;cmpTurn=null;cmpWarned=false;clearTimeout(cmpTimer);$('#cmpT').textContent='';
+  for(const t of['deviceorientation','deviceorientationabsolute'])window[on?'addEventListener':'removeEventListener'](t,onHeading);
+  document.documentElement.classList.toggle('cmp',on);$('#bCmp').setAttribute('aria-pressed',String(on));
+  if(on)cmpTimer=setTimeout(()=>{if(cmpOn&&!cmpSeen){setCmp(false);toast('Hittar ingen kompass på den här enheten')}},4000);
+  else document.documentElement.style.removeProperty('--hdg');
+}
+$('#bCmp').onclick=async()=>{
+  if(cmpOn)return setCmp(false);
+  /* iPhone och iPad frågar om lov, och frågan måste komma direkt från ett tryck */
+  const ask=window.DeviceOrientationEvent?.requestPermission;
+  if(ask){try{if(await ask.call(DeviceOrientationEvent)!=='granted')return toast('Kompassen fick inte tillåtelse. Stäng appen helt, öppna den igen och tryck på Tillåt.')}catch(e){return toast('Kompassen kunde inte startas')}}
+  setCmp(true);
+};
 
 /* ---------- hjälp ---------- */
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',2600)}
@@ -327,7 +371,7 @@ function pinIcon(cat){const c=CATS[cat]||CATS.annat;return L.divIcon({className:
 /* Platser, bilen och fynd utan plats syns alltid. Fynd i en plats syns när man zoomat in. */
 const FIND_ZOOM=15;
 /* Rutan ska hamna under de runda knapparna, så att krysset går att trycka på. */
-const POP={minWidth:280,maxWidth:300,autoPanPaddingTopLeft:[8,180]};
+const POP={minWidth:280,maxWidth:300,autoPanPaddingTopLeft:[8,236]};
 const areaIcon=a=>L.divIcon({className:'',html:`<div class="apin"><div class="pin">${CATS.annat.svg}</div><span>${esc(a.name)}</span></div>`,iconSize:[40,40],iconAnchor:[20,40]});
 function syncFinds(){if(map.getZoom()>=FIND_ZOOM)findLayer.addTo(map);else map.removeLayer(findLayer)}
 map.on('zoomend',syncFinds);
