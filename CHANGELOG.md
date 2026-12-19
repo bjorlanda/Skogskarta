@@ -7,6 +7,10 @@ Versionsnummer: STORT.MELLAN.LITET
 
 Vid varje ny version uppdateras `VERSION` i `index.html` och `V` i `sw.js`, så att telefonen hämtar den nya versionen.
 
+## 2.6.4 – 2026-12-19
+- Versionen visas med liten text under Skogskartan i menyn.
+- Spår heter nu Nytt spår i menyn och ligger direkt under Nytt fynd.
+
 ## 2.6.3 – 2026-12-19
 - Listan heter nu Platser & spår, och namnet får plats på en rad i menyn.
 
