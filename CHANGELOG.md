@@ -7,6 +7,9 @@ Versionsnummer: STORT.MELLAN.LITET
 
 Vid varje ny version uppdateras `VERSION` i `index.html` och `V` i `sw.js`, så att telefonen hämtar den nya versionen.
 
+## 2.6.3 – 2026-12-19
+- Listan heter nu Platser & spår, och namnet får plats på en rad i menyn.
+
 ## 2.6.2 – 2026-12-19
 - Mina saker heter nu Mina platser och spår.
 
