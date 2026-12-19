@@ -225,7 +225,7 @@ textarea{min-height:76px;resize:vertical}
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION='2.8.0';
+const VERSION='2.8.1';
 $('#ver').textContent='Version '+VERSION;
 const KEY='skogskarta.v1';
 const CATS={
@@ -343,10 +343,13 @@ function syncMenu(){
 $('#bMenu').onclick=()=>{D.menuHidden=!document.documentElement.classList.contains('nomenu');peek=false;save();syncMenu()};
 syncMenu();
 const setSearching=on=>document.documentElement.classList.toggle('searching',on);
-function open(title,html){setSearching(false);$('#aim').classList.remove('on');$('#sheet').style.maxHeight='';peek=true;syncMenu();$('#sTitle').textContent=title;$('#sbody').innerHTML=html;$('#sbody').scrollTop=0;$('#sheet').classList.add('on');$('#shade').classList.add('on');markAct()}
-function close(){setSearching(false);document.activeElement?.blur?.();$('#sheet').style.maxHeight='';$('#sheet').classList.remove('on');$('#shade').classList.remove('on');$('#aim').classList.remove('on');act=null;markAct();peek=false;syncMenu()}
+/* Krysset går ett steg tillbaka när rutan har en föregående vy (back), annars stängs den. */
+let back=null;
+function goBack(){const b=back;back=null;b?b():close()}
+function open(title,html){back=null;setSearching(false);$('#aim').classList.remove('on');$('#sheet').style.maxHeight='';peek=true;syncMenu();$('#sTitle').textContent=title;$('#sbody').innerHTML=html;$('#sbody').scrollTop=0;$('#sheet').classList.add('on');$('#shade').classList.add('on');markAct()}
+function close(){back=null;setSearching(false);document.activeElement?.blur?.();$('#sheet').style.maxHeight='';$('#sheet').classList.remove('on');$('#shade').classList.remove('on');$('#aim').classList.remove('on');act=null;markAct();peek=false;syncMenu()}
 wide.addEventListener('change',()=>map.invalidateSize());
-$('#sClose').onclick=close;$('#shade').onclick=close;
+$('#sClose').onclick=goBack;$('#shade').onclick=close;
 $('#bar').addEventListener('click',e=>{const b=e.target.closest('button');if(b)act=b.id},true);
 
 /* ---------- platser (sparas i D.areas) med fynd i (sparas i D.places) ---------- */
@@ -380,7 +383,8 @@ function showArea(id){
   bindItems();
   const pts=[...f,...(hasPos(a)?[a]:[])].map(p=>[p.lat,p.lon]);
   if(pts.length)goTo(pts);else toast('Platsen har ingen position än. Tryck på Ändra för att lägga in den.');
-  $('#aAdd').onclick=()=>placeForm(newFind(a.id),true);
+  back=()=>backToList('svamp');
+  $('#aAdd').onclick=()=>{placeForm(newFind(a.id),true);back=()=>showArea(a.id)};
   $('#aEdit').onclick=()=>areaForm(a,false);
   $('#aShare').onclick=()=>shareLink('a',a.id);
   $('#aGo')&&($('#aGo').onclick=()=>{close();startNav(a.id)});
@@ -394,13 +398,14 @@ function areaForm(a,isNew,where){
     <div class="row"><button class="btn" id="aSave">Spara</button>${isNew?'':'<button class="btn warn" id="aDel">Ta bort</button>'}</div>
     ${isNew?'':'<p class="note">Om du tar bort platsen finns fynden kvar under Platser &amp; spår, men utan plats.</p>'}`);
   bindWhere(w);
+  if(!isNew)back=()=>showArea(a.id);
   $('#aSave').onclick=()=>{
     if(w.where!=='keep'){const pos=wherePos(w);if(!pos)return toast('Ingen GPS-position ännu');Object.assign(a,pos)}
     a.name=$('#aName').value.trim()||'Plats '+(D.areas.length+1);a.note=$('#aNote').value.trim();a.u=Date.now();
     if(isNew){a.t=a.u;D.areas.push(a)}
     D.lastArea=a.id;save();drawPins();toast('Platsen sparad');showArea(a.id);
   };
-  $('#aDel')&&($('#aDel').onclick=()=>{if($('#aDel').dataset.sure){D.areas=D.areas.filter(x=>x.id!==a.id);for(const p of D.places)if(p.areaId===a.id){p.areaId=null;p.u=Date.now()}markDeleted(a.id);save();drawPins();close();toast('Platsen borttagen')}else{$('#aDel').dataset.sure=1;$('#aDel').textContent='Tryck igen för att ta bort'}});
+  $('#aDel')&&($('#aDel').onclick=()=>{if($('#aDel').dataset.sure){D.areas=D.areas.filter(x=>x.id!==a.id);for(const p of D.places)if(p.areaId===a.id){p.areaId=null;p.u=Date.now()}markDeleted(a.id);save();drawPins();backToList('svamp');toast('Platsen borttagen')}else{$('#aDel').dataset.sure=1;$('#aDel').textContent='Tryck igen för att ta bort'}});
 }
 
 /* ---------- fynd ---------- */
@@ -578,6 +583,7 @@ function drawWalks(){
 /* ---------- lista ---------- */
 let tab='svamp';
 const openAreas=new Set(); /* platser som är utfällda i listan */
+function backToList(t){tab=t;act='bList';showList()}
 function showList(){
   const tabs=[['svamp','Platser'],['walks','Spår'],['sync','Synka']];
   let body='';
@@ -615,7 +621,7 @@ function showList(){
 function showWalk(id){const w=D.walks.find(x=>x.id===id);if(!w)return;shownWalk=w.id;drawWalks();close();if(w.pts.length>1)goTo(w.pts.map(p=>[p[0],p[1]]));
     setTimeout(()=>open(w.name,`<div class="stat"><div><b>${fmtD(w.dist)}</b><small>sträcka</small></div><div><b>${fmtT(w.dur||0)}</b><small>tid</small></div><div><b>${new Date(w.t).toLocaleDateString('sv-SE',{day:'numeric',month:'short'})}</b><small>datum</small></div></div>
       <div class="row"><button class="btn alt" id="wHide">Visa kartan</button><button class="btn alt" id="wShare">Dela</button><button class="btn warn" id="wDel">Ta bort</button></div>`),50);
-    setTimeout(()=>{$('#wHide').onclick=close;$('#wShare').onclick=()=>shareLink('w',w.id);$('#wDel').onclick=()=>{if($('#wDel').dataset.sure){D.walks=D.walks.filter(x=>x.id!==w.id);markDeleted(w.id);save();drawWalks();close();toast('Borttagen')}else{$('#wDel').dataset.sure=1;$('#wDel').textContent='Tryck igen för att ta bort'}}},80)}
+    setTimeout(()=>{if(!$('#wHide'))return;back=()=>backToList('walks');$('#wHide').onclick=close;$('#wShare').onclick=()=>shareLink('w',w.id);$('#wDel').onclick=()=>{if($('#wDel').dataset.sure){D.walks=D.walks.filter(x=>x.id!==w.id);markDeleted(w.id);save();drawWalks();backToList('walks');toast('Borttagen')}else{$('#wDel').dataset.sure=1;$('#wDel').textContent='Tryck igen för att ta bort'}}},80)}
 $('#bList').onclick=showList;
 function itemHtml(p){return `<button class="item" data-p="${esc(p.id)}"><span class="ic" style="background:${CATS[p.cat].c}">${CATS[p.cat].svg.replace('<svg','<svg width="20" height="20"')}</span><span class="t"><b>${esc(p.name||CATS[p.cat].n)}</b><small>${esc(CATS[p.cat].n)} · ${fmtDate(p.t)}${me?' · '+fmtD(dist([me.lat,me.lon],[p.lat,p.lon])):''}</small></span></button>`}
 function bindItems(){$('#sbody').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const p=D.places.find(x=>x.id===b.dataset.p);close();goTo([[p.lat,p.lon]]);setTimeout(()=>{findLayer.addTo(map);[pinLayer,findLayer].forEach(g=>g.eachLayer(m=>{if(m.pid===p.id)m.openPopup()}))},350)})}
