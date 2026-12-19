@@ -7,6 +7,9 @@ Versionsnummer: STORT.MELLAN.LITET
 
 Vid varje ny version uppdateras `VERSION` i `index.html` och `V` i `sw.js`, så att telefonen hämtar den nya versionen.
 
+## 2.8.0 – 2026-12-19
+- En genomskinlig skala i meter och kilometer visas nederst till vänster på kartan.
+
 ## 2.7.1 – 2026-12-19
 - Dela skickar nu bara en kartlänk, direkt när man trycker. För spår pekar länken på starten.
 

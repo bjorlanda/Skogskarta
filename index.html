@@ -95,6 +95,9 @@ textarea{min-height:76px;resize:vertical}
 .stat small{color:var(--mut);font-size:13px}
 #toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 64px);transform:translateX(-50%);background:#14201ae6;color:#fff;padding:10px 16px;border-radius:14px;z-index:900;display:none;font-weight:600;max-width:90vw;text-align:center}
 .leaflet-control-attribution{font-size:10px}
+/* Skalan ligger ovanför kartans källrad. Genomskinlig, med ljus kant så att den syns även på satellitbilden. */
+.leaflet-bottom .leaflet-control-scale{margin:0 0 24px calc(env(safe-area-inset-left) + 12px);pointer-events:none}
+.leaflet-control-scale .leaflet-control-scale-line{border:2px solid #14201a;border-top:0;background:none;color:#14201a;font-size:13px;font-weight:600;line-height:1.2;padding:1px 6px 2px;text-shadow:none;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 0 2px #fff)}
 .grp{display:flex;align-items:center;gap:8px;margin:16px 0 0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--g2) 14%,transparent);width:100%;text-align:left;font-weight:700}
 .grp small{font-weight:500;color:var(--mut);margin-left:auto}
 .sub{padding-left:14px}
@@ -222,7 +225,7 @@ textarea{min-height:76px;resize:vertical}
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION='2.7.1';
+const VERSION='2.8.0';
 $('#ver').textContent='Version '+VERSION;
 const KEY='skogskarta.v1';
 const CATS={
@@ -246,6 +249,7 @@ const LAYERS={
   sat:{n:'Satellit',l:L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Esri, Maxar, Earthstar'})}
 };
 const map=L.map('map',{zoomControl:false,attributionControl:true}).setView([59.33,18.06],11);
+L.control.scale({position:'bottomleft',imperial:false,maxWidth:120}).addTo(map);
 let curLayer;
 function setLayer(k){if(!LAYERS[k])k='topo';if(curLayer)map.removeLayer(curLayer);curLayer=LAYERS[k].l.addTo(map);D.layer=k;save()}
 setLayer(D.layer);
