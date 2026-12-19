@@ -222,7 +222,7 @@ textarea{min-height:76px;resize:vertical}
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION='2.6.4';
+const VERSION='2.7.0';
 $('#ver').textContent='Version '+VERSION;
 const KEY='skogskarta.v1';
 const CATS={
@@ -372,12 +372,13 @@ function showArea(id){
   open(a.name,`${a.note?`<p>${esc(a.note)}</p>`:''}<p class="note">${f.length} fynd${near?' · närmaste '+fmtD(dist([me.lat,me.lon],[near.lat,near.lon]))+' bort':''}</p>
     ${f.length?f.map(itemHtml).join(''):'<p class="empty">Inga fynd på den här platsen än.</p>'}
     <div class="row">${hasPos(a)?'<button class="btn" id="aGo">Gå till</button>':''}<button class="btn${hasPos(a)?' alt':''}" id="aAdd">Nytt fynd här</button></div>
-    <div class="row"><button class="btn alt" id="aEdit">Ändra eller ta bort platsen</button></div>${hasPos(a)?mapLinks(a.lat,a.lon,a.name)+coordHtml(a):''}`);
+    <div class="row"><button class="btn alt" id="aShare">Dela</button><button class="btn alt" id="aEdit">Ändra</button></div>${hasPos(a)?mapLinks(a.lat,a.lon,a.name)+coordHtml(a):''}`);
   bindItems();
   const pts=[...f,...(hasPos(a)?[a]:[])].map(p=>[p.lat,p.lon]);
   if(pts.length)goTo(pts);else toast('Platsen har ingen position än. Tryck på Ändra för att lägga in den.');
   $('#aAdd').onclick=()=>placeForm(newFind(a.id),true);
   $('#aEdit').onclick=()=>areaForm(a,false);
+  $('#aShare').onclick=()=>shareSheet('a',a.id);
   $('#aGo')&&($('#aGo').onclick=()=>{close();startNav(a.id)});
 }
 function areaForm(a,isNew,where){
@@ -416,11 +417,11 @@ function drawPins(){
     m.pid=p.id;
     m.bindPopup(()=>{
       const d=me?' · '+fmtD(dist([me.lat,me.lon],[p.lat,p.lon]))+' bort':'';
-      return `<div class="pop"><b>${esc(p.name||CATS[p.cat].n)}</b><small>${esc(CATS[p.cat].n)}${areaOf(p.areaId)?' · '+esc(areaOf(p.areaId).name):''} · ${fmtDate(p.t)}${d}</small>${p.note?`<p>${esc(p.note)}</p>`:''}${coordHtml(p)}${mapLinks(p.lat,p.lon,findName(p))}<div class="act"><button class="go" data-go="${esc(p.id)}">Gå till</button><button data-edit="${esc(p.id)}">Ändra</button></div></div>`},POP);
+      return `<div class="pop"><b>${esc(p.name||CATS[p.cat].n)}</b><small>${esc(CATS[p.cat].n)}${areaOf(p.areaId)?' · '+esc(areaOf(p.areaId).name):''} · ${fmtDate(p.t)}${d}</small>${p.note?`<p>${esc(p.note)}</p>`:''}${coordHtml(p)}${mapLinks(p.lat,p.lon,findName(p))}<div class="act"><button class="go" data-go="${esc(p.id)}">Gå till</button><button data-edit="${esc(p.id)}">Ändra</button>${p.cat==='bil'?'':`<button data-share="p" data-id="${esc(p.id)}">Dela</button>`}</div></div>`},POP);
   }
   syncFinds();navTick();
 }
-map.on('popupopen',e=>{const b=e.popup.getElement().querySelector('[data-edit]');if(b)b.onclick=()=>{map.closePopup();editPlace(b.dataset.edit)};const g=e.popup.getElement().querySelector('[data-go]');if(g)g.onclick=()=>{map.closePopup();startNav(g.dataset.go)}});
+map.on('popupopen',e=>{const b=e.popup.getElement().querySelector('[data-edit]');if(b)b.onclick=()=>{map.closePopup();editPlace(b.dataset.edit)};const g=e.popup.getElement().querySelector('[data-go]');if(g)g.onclick=()=>{map.closePopup();startNav(g.dataset.go)};const s=e.popup.getElement().querySelector('[data-share]');if(s)s.onclick=()=>{map.closePopup();shareSheet(s.dataset.share,s.dataset.id)}});
 
 /* Färdiga val. Valet blir fyndets namn, och flera av samma sort på en plats numreras: Blåbär, Blåbär 2, Blåbär 3. */
 const KINDS={svamp:['Kantarell','Trattkantarell','Karl Johan'],bar:['Blåbär','Lingon','Smultron','Hallon','Björnbär']};
@@ -566,7 +567,7 @@ function drawWalks(){
     if(w.pts.length<2)continue;
     const on=w.id===shownWalk;
     L.polyline(w.pts.map(p=>[p[0],p[1]]),{color:on?'#e8692a':'#7a3fb0',weight:on?6:3,opacity:on?1:.55}).addTo(walkLayer)
-      .bindPopup(`<div class="pop"><b>${esc(w.name)}</b><small>${fmtDate(w.t)} · ${fmtD(w.dist)} · ${fmtT(w.dur||0)}</small>${mapLinks(w.pts[0][0],w.pts[0][1],w.name)}</div>`,POP);
+      .bindPopup(`<div class="pop"><b>${esc(w.name)}</b><small>${fmtDate(w.t)} · ${fmtD(w.dist)} · ${fmtT(w.dur||0)}</small>${mapLinks(w.pts[0][0],w.pts[0][1],w.name)}<div class="act"><button data-share="w" data-id="${esc(w.id)}">Dela</button></div></div>`,POP);
   }
 }
 
@@ -590,11 +591,11 @@ function showList(){
   }else{
     body=`<p>Så flyttar du dina platser, fynd och spår mellan iPhone och iPad:</p>
       <ol style="padding-left:20px;margin:6px 0"><li>Tryck på <b>Skicka mina data</b> och välj AirDrop till den andra enheten, eller spara filen i iCloud Drive.</li><li>På den andra enheten öppnar du Skogskartan och trycker på <b>Hämta data från fil</b>.</li></ol>
-      <p class="note">Det som redan finns slås ihop. Inget skrivs över, och det du tagit bort försvinner också på den andra enheten.</p>
+      <p class="note">Har någon delat en plats, ett fynd eller ett spår med dig sparar du filen i Filer och hämtar den på samma sätt. Det som redan finns slås ihop. Inget skrivs över, och det du tagit bort försvinner också på den andra enheten.</p>
       <div class="row"><button class="btn" id="xOut">Skicka mina data</button></div>
       <div class="row"><label class="btn alt fpick">Hämta data från fil<input type="file" id="xIn" aria-label="Hämta data från fil"></label></div>
       <div class="row"><button class="btn alt" id="xGpx">Exportera spår som GPX</button></div>
-      <p class="note">${D.areas.length} platser, ${D.places.filter(p=>p.cat!=='bil').length} fynd och ${D.walks.length} spår sparade på den här enheten.</p><p class="note">Skogskartan version ${VERSION}</p>`;
+      <p class="note">${D.areas.length} platser, ${D.places.filter(p=>p.cat!=='bil').length} fynd och ${D.walks.length} spår sparade på den här enheten.</p>`;
   }
   open('Platser & spår',`<div class="tabs">${tabs.map(([k,n])=>`<button data-tab="${k}" class="${tab===k?'on':''}">${n}</button>`).join('')}</div>${body}`);
   $('#sbody').querySelector('.tabs').onclick=e=>{if(e.target.dataset.tab){tab=e.target.dataset.tab;showList()}};
@@ -609,8 +610,8 @@ function showList(){
 }
 function showWalk(id){const w=D.walks.find(x=>x.id===id);if(!w)return;shownWalk=w.id;drawWalks();close();if(w.pts.length>1)goTo(w.pts.map(p=>[p[0],p[1]]));
     setTimeout(()=>open(w.name,`<div class="stat"><div><b>${fmtD(w.dist)}</b><small>sträcka</small></div><div><b>${fmtT(w.dur||0)}</b><small>tid</small></div><div><b>${new Date(w.t).toLocaleDateString('sv-SE',{day:'numeric',month:'short'})}</b><small>datum</small></div></div>
-      <div class="row"><button class="btn alt" id="wHide">Visa kartan</button><button class="btn warn" id="wDel">Ta bort</button></div>`),50);
-    setTimeout(()=>{$('#wHide').onclick=close;$('#wDel').onclick=()=>{if($('#wDel').dataset.sure){D.walks=D.walks.filter(x=>x.id!==w.id);markDeleted(w.id);save();drawWalks();close();toast('Borttagen')}else{$('#wDel').dataset.sure=1;$('#wDel').textContent='Tryck igen för att ta bort'}}},80)}
+      <div class="row"><button class="btn alt" id="wHide">Visa kartan</button><button class="btn alt" id="wShare">Dela</button><button class="btn warn" id="wDel">Ta bort</button></div>`),50);
+    setTimeout(()=>{$('#wHide').onclick=close;$('#wShare').onclick=()=>shareSheet('w',w.id);$('#wDel').onclick=()=>{if($('#wDel').dataset.sure){D.walks=D.walks.filter(x=>x.id!==w.id);markDeleted(w.id);save();drawWalks();close();toast('Borttagen')}else{$('#wDel').dataset.sure=1;$('#wDel').textContent='Tryck igen för att ta bort'}}},80)}
 $('#bList').onclick=showList;
 function itemHtml(p){return `<button class="item" data-p="${esc(p.id)}"><span class="ic" style="background:${CATS[p.cat].c}">${CATS[p.cat].svg.replace('<svg','<svg width="20" height="20"')}</span><span class="t"><b>${esc(p.name||CATS[p.cat].n)}</b><small>${esc(CATS[p.cat].n)} · ${fmtDate(p.t)}${me?' · '+fmtD(dist([me.lat,me.lon],[p.lat,p.lon])):''}</small></span></button>`}
 function bindItems(){$('#sbody').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const p=D.places.find(x=>x.id===b.dataset.p);close();goTo([[p.lat,p.lon]]);setTimeout(()=>{findLayer.addTo(map);[pinLayer,findLayer].forEach(g=>g.eachLayer(m=>{if(m.pid===p.id)m.openPopup()}))},350)})}
@@ -699,6 +700,25 @@ function exportData(){
   const d=new Date().toISOString().slice(0,10);
   shareFile(`skogskarta-${d}.json`,'application/json',JSON.stringify({app:'skogskarta',v:2,areas:D.areas,places:D.places,walks:D.walks,del:D.del||{}}));
 }
+/* Dela en enda sak: som fil till någon med Skogskartan, eller så att den går att öppna utan appen. */
+async function shareText(title,text){
+  try{if(navigator.share){await navigator.share({title,text});return}}catch(e){if(e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(text);toast('Kopierat')}catch(e){toast('Det gick inte att dela')}
+}
+function shareSheet(kind,id){
+  const o=(kind==='a'?D.areas:kind==='w'?D.walks:D.places).find(x=>x.id===id);if(!o)return;
+  const name=kind==='p'?o.name||CATS[o.cat].n:o.name,f=kind==='a'?finds(o):[];
+  const file='skogskarta-'+(fold(name).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'delat');
+  let withF=f.length>0;
+  open('Dela '+name,`${f.length?`<div class="seg" id="sWith" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button data-f="1" class="on" aria-pressed="true">Med ${cnt(f.length,'fynd','fynd')}</button><button data-f="0" aria-pressed="false">Bara platsen</button></div>`:''}
+    <div class="row"><button class="btn" id="sApp">Till någon med Skogskartan</button></div>
+    <p class="note">Skickar en fil med exakt position${kind==='w'?' och tider':' och anteckningar'}. Mottagaren sparar filen och öppnar den under Platser &amp; spår → Synka → Hämta data från fil.</p>
+    ${kind==='w'?'<div class="row"><button class="btn alt" id="sGpx">Som GPX-fil</button></div><p class="note">För andra kartappar och träningsappar.</p>':hasPos(o)?`<div class="row"><button class="btn alt" id="sLink">Som kartlänk</button></div><p class="note">Skickar namnet, koordinaterna och länkar till Apple Kartor och Google Maps. ${kind==='a'?'Fynd och anteckningar':'Anteckningen'} följer inte med.</p>`:''}`);
+  $('#sWith')&&($('#sWith').onclick=e=>{const v=e.target.dataset.f;if(!v)return;withF=v==='1';[...$('#sWith').children].forEach(b=>{const on=b.dataset.f===v;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))})});
+  $('#sApp').onclick=()=>shareFile(file+'.json','application/json',JSON.stringify({app:'skogskarta',v:2,areas:kind==='a'?[o]:[],places:kind==='p'?[o]:withF?f:[],walks:kind==='w'?[o]:[],del:{}}));
+  $('#sGpx')&&($('#sGpx').onclick=()=>shareFile(file+'.gpx','application/gpx+xml',gpx([o],[])));
+  $('#sLink')&&($('#sLink').onclick=()=>{const la=o.lat.toFixed(6),lo=o.lon.toFixed(6);shareText(name,`${name}\n${la}, ${lo}\nApple Kartor: https://maps.apple.com/place?coordinate=${la},${lo}&name=${encodeURIComponent(name)}\nGoogle Maps: https://www.google.com/maps/search/?api=1&query=${la},${lo}`)});
+}
 function finishImport(){
   const cars=D.places.filter(q=>q.cat==='bil').sort((q,z)=>z.t-q.t);cars.slice(1).forEach(c=>{D.places=D.places.filter(q=>q!==c)});
   save();fixAreas();drawPins();drawWalks();
@@ -711,8 +731,13 @@ async function importData(e){
   open('Hämtar…',`<p>Läser ${esc(f.name)}</p>`);
   let txt,x;
   try{txt=await f.text()}catch(err){return fail('Filen gick inte att öppna. Ligger den i iCloud Drive kan den behöva laddas ner i appen Filer först.')}
-  try{x=JSON.parse(txt)}catch(err){return fail('Det här är inte en fil från Skogskartan. Välj filen som heter skogskarta- och ett datum.')}
-  if(x?.app!=='skogskarta')return fail('Det här är inte en fil från Skogskartan. Välj filen som heter skogskarta- och ett datum.');
+  try{x=JSON.parse(txt)}catch(err){return fail('Det här är inte en fil från Skogskartan. Välj en fil vars namn börjar med skogskarta-.')}
+  if(x?.app!=='skogskarta')return fail('Det här är inte en fil från Skogskartan. Välj en fil vars namn börjar med skogskarta-.');
+  /* Filen kan komma från någon annan: ta bara med det som appen kan visa. */
+  const num=Number.isFinite,list=(l,ok)=>(Array.isArray(l)?l:[]).filter(o=>o&&typeof o.id==='string'&&num(o.t??0)&&ok(o));
+  x.areas=list(x.areas,o=>typeof o.name==='string'&&(hasPos(o)||(o.lat==null&&o.lon==null)));
+  x.places=list(x.places,o=>hasPos(o)&&Object.hasOwn(CATS,o.cat));
+  x.walks=list(x.walks,o=>num(o.dist)&&Array.isArray(o.pts)&&o.pts.length&&o.pts.every(q=>Array.isArray(q)&&num(q[0])&&num(q[1])));
   const mineDel=D.del||{},skip=o=>mineDel[o.id]&&!(x.del||{})[o.id];
   D.del=Object.assign({},mineDel,x.del||{});
   const skipAll=[];
@@ -723,13 +748,14 @@ async function importData(e){
   const a=merge(D.areas,x.areas),p=merge(D.places,x.places),w=merge(D.walks,x.walks);
   D.areas=a.list;D.places=p.list;D.walks=w.list;
   finishImport();skipAll.push(...a.skip,...p.skip,...w.skip);const skipped=skipAll.length;
+  const onlyW=w.file>0&&!(a.file+p.file);
   const add=a.add+p.add+w.add,upd=a.upd+p.upd+w.upd,gone=a.gone+p.gone+w.gone,cell=(n,t)=>`<div><b>${n}</b><small>${t}</small></div>`;
   open('Hämtningen är klar',`<div class="stat">${cell(add,'nya')}${cell(upd,'ändrade')}${cell(gone,'borttagna')}</div>
     <p class="note">Filen innehöll ${cnt(a.file,'plats','platser')}, ${p.file} fynd (bilen inräknad) och ${cnt(w.file,'spår','spår')}.</p>
     ${!(a.file+p.file+w.file)?'<p>Filen är tom. Öppna Skogskartan på den andra enheten och kontrollera att dina saker finns där innan du skickar en ny fil.</p>':!(add+upd+gone+skipped)?'<p>Allt i filen fanns redan här.</p>':''}
     ${skipped?`<p>${cnt(skipped,'sak','saker')} i filen har tidigare tagits bort på den här enheten. Vill du ha tillbaka ${skipped===1?'den':'dem'}?</p><div class="row"><button class="btn or" id="iRest">Hämta tillbaka ${cnt(skipped,'sak','saker')}</button></div>`:''}
-    <div class="row"><button class="btn${skipped?' alt':''}" id="iShow">Visa mina platser</button></div>`);
-  $('#iShow').onclick=()=>{tab='svamp';showList()};
+    <div class="row"><button class="btn${skipped?' alt':''}" id="iShow">${onlyW?'Visa mina spår':'Visa mina platser'}</button></div>`);
+  $('#iShow').onclick=()=>{tab=onlyW?'walks':'svamp';showList()};
   $('#iRest')&&($('#iRest').onclick=()=>{
     const now=Date.now(),back=l=>l.map(o=>{delete D.del[o.id];return{...o,u:now}});
     D.areas=[...D.areas,...back(a.skip)];D.places=[...D.places,...back(p.skip)];D.walks=[...D.walks,...back(w.skip)];
@@ -738,9 +764,12 @@ async function importData(e){
 }
 function exportGpx(){
   if(!D.walks.length)return toast('Inga spår att exportera');
-  const trk=D.walks.map(w=>`<trk><name>${esc(w.name)}</name><trkseg>${w.pts.map(p=>`<trkpt lat="${p[0]}" lon="${p[1]}"><time>${new Date(p[2]).toISOString()}</time></trkpt>`).join('')}</trkseg></trk>`).join('');
-  const wpt=[...D.areas.filter(hasPos).map(a=>({...a,cat:'annat'})),...D.places].map(p=>`<wpt lat="${p.lat}" lon="${p.lon}"><name>${esc(p.name||CATS[p.cat].n)}</name><desc>${esc(p.note)}</desc></wpt>`).join('');
-  shareFile('skogskarta.gpx','application/gpx+xml',`<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="Skogskartan" xmlns="http://www.topografix.com/GPX/1/1">${wpt}${trk}</gpx>`);
+  shareFile('skogskarta.gpx','application/gpx+xml',gpx(D.walks,[...D.areas.filter(hasPos).map(a=>({...a,cat:'annat'})),...D.places]));
+}
+function gpx(walks,points){
+  const trk=walks.map(w=>`<trk><name>${esc(w.name)}</name><trkseg>${w.pts.map(p=>`<trkpt lat="${p[0]}" lon="${p[1]}"><time>${new Date(p[2]).toISOString()}</time></trkpt>`).join('')}</trkseg></trk>`).join('');
+  const wpt=points.map(p=>`<wpt lat="${p.lat}" lon="${p.lon}"><name>${esc(p.name||CATS[p.cat].n)}</name><desc>${esc(p.note)}</desc></wpt>`).join('');
+  return `<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="Skogskartan" xmlns="http://www.topografix.com/GPX/1/1">${wpt}${trk}</gpx>`;
 }
 
 /* ---------- kartlager ---------- */
