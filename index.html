@@ -51,6 +51,9 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 /* botten */
 #bar{position:fixed;left:0;right:0;bottom:0;z-index:600;padding:10px 12px calc(env(safe-area-inset-bottom) + 10px);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;background:var(--card);box-shadow:0 -2px 14px #0002;max-width:640px;margin:0 auto;border-radius:20px 20px 0 0}
 #bar button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;white-space:nowrap;font-weight:600;padding:6px 0;border-radius:12px;min-height:56px}
+#bar button{justify-content:flex-start;line-height:1.2}
+#bar .l2{display:block}
+#bar button:has(.l2){font-size:11.5px;letter-spacing:-.2px}
 #bar button:active{background:var(--line)}
 #bar svg{width:26px;height:26px}
 #bRec.on{color:var(--acc)}
@@ -105,7 +108,7 @@ textarea{min-height:76px;resize:vertical}
 .ga{flex:none;width:48px;height:48px;display:grid;place-items:center}
 .ga svg{width:22px;height:22px;transition:transform .2s}
 .ga[aria-expanded=true] svg{transform:rotate(180deg)}
-.leaflet-bottom{bottom:calc(env(safe-area-inset-bottom) + 86px)}
+.leaflet-bottom{bottom:calc(env(safe-area-inset-bottom) + 91px)}
 .pin{width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:grid;place-items:center;box-shadow:0 2px 6px #0006;border:2px solid #fff}
 .pin svg{transform:rotate(45deg);width:18px;height:18px;color:#fff}
 .apin{position:relative;width:40px;height:40px}
@@ -153,6 +156,8 @@ textarea{min-height:76px;resize:vertical}
   #brand img{width:32px;height:32px;border-radius:8px}
   #bar{position:static;display:flex;flex-direction:column;gap:2px;padding:8px 10px 12px;max-width:none;margin:0;border-radius:0;box-shadow:none;background:none;border-bottom:1px solid var(--line)}
   #bar button{flex-direction:row;justify-content:flex-start;gap:14px;font-size:16px;min-height:48px;padding:0 12px}
+  #bar button:has(.l2){font-size:16px;letter-spacing:0}
+  #bar .l2{display:inline}
   #bar svg{width:24px;height:24px}
   #bar button.cur{background:var(--g);color:#fff}
   #sheet{position:static;flex:1;min-height:0;width:auto;max-width:none;max-height:none!important;margin:0;border-radius:0;box-shadow:none;background:none;transform:none;transition:none}
@@ -205,7 +210,7 @@ textarea{min-height:76px;resize:vertical}
   <button id="bFind"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11c0-4 4-7 9-7s9 3 9 7c0 1-4 2-9 2s-9-1-9-2Z"/><path d="M9.5 13 9 18.5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2L14.5 13"/></svg>Nytt fynd</button>
   <button id="bCar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 16V11l2-5h10l2 5v5"/><path d="M3 16h18v3H3z"/><circle cx="7.5" cy="13" r="1"/><circle cx="16.5" cy="13" r="1"/></svg>Bilen</button>
   <button id="bRec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 4a1.5 1.5 0 1 0 0 .1M9 21l2-6 3 2v4M7 12l3-4 4 2 3 3M11 15l-1-5"/></svg><span id="bRecL">Spår</span></button>
-  <button id="bList"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Mina saker</button>
+  <button id="bList"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Mina platser <span class="l2">och spår</span></span></button>
 </nav>
 
 <section id="sheet" role="dialog" aria-modal="true">
@@ -221,7 +226,7 @@ textarea{min-height:76px;resize:vertical}
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION='2.6.1';
+const VERSION='2.6.2';
 const KEY='skogskarta.v1';
 const CATS={
   svamp:{n:'Svamp',c:'#d98e0f',svg:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.5 6.5C2.5 5 7 4 12 4s9.5 1 9.5 2.5c0 1-1.2 1.6-2.8 2.8C16 11.3 14.4 13 14 18.5c-.1 1.4-.8 2.5-2 2.5s-1.9-1.1-2-2.5C9.6 13 8 11.3 5.3 9.3 3.7 8.1 2.5 7.5 2.5 6.5Z"/><path d="M8 9.5l3 4M16 9.5l-3 4M12 9.5v4" stroke="#d98e0f" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg>'},
@@ -385,7 +390,7 @@ function areaForm(a,isNew,where){
     <label for="aNote">Anteckning</label><textarea id="aNote" placeholder="Var man parkerar, vad som brukar växa här…">${esc(a.note)}</textarea>
     ${whereHtml(w.where,!isNew&&hasPos(a))}
     <div class="row"><button class="btn" id="aSave">Spara</button>${isNew?'':'<button class="btn warn" id="aDel">Ta bort</button>'}</div>
-    ${isNew?'':'<p class="note">Om du tar bort platsen finns fynden kvar under Mina saker, men utan plats.</p>'}`);
+    ${isNew?'':'<p class="note">Om du tar bort platsen finns fynden kvar under Mina platser och spår, men utan plats.</p>'}`);
   bindWhere(w);
   $('#aSave').onclick=()=>{
     if(w.where!=='keep'){const pos=wherePos(w);if(!pos)return toast('Ingen GPS-position ännu');Object.assign(a,pos)}
@@ -594,7 +599,7 @@ function showList(){
       <div class="row"><button class="btn alt" id="xGpx">Exportera spår som GPX</button></div>
       <p class="note">${D.areas.length} platser, ${D.places.filter(p=>p.cat!=='bil').length} fynd och ${D.walks.length} spår sparade på den här enheten.</p><p class="note">Skogskartan version ${VERSION}</p>`;
   }
-  open('Mina saker',`<div class="tabs">${tabs.map(([k,n])=>`<button data-tab="${k}" class="${tab===k?'on':''}">${n}</button>`).join('')}</div>${body}`);
+  open('Mina platser och spår',`<div class="tabs">${tabs.map(([k,n])=>`<button data-tab="${k}" class="${tab===k?'on':''}">${n}</button>`).join('')}</div>${body}`);
   $('#sbody').querySelector('.tabs').onclick=e=>{if(e.target.dataset.tab){tab=e.target.dataset.tab;showList()}};
   bindItems();
   $('#sbody').querySelectorAll('.gn').forEach(b=>b.onclick=()=>showArea(b.dataset.a));
@@ -638,7 +643,7 @@ function showSearch(){
   const hint='<p class="note">Dina egna platser, fynd och spår visas medan du skriver. Tryck Sök för att även hitta orter och platser på kartan. Då skickas sökordet och ungefär vilket område kartan visar till OpenStreetMap, men inget av det du har sparat.</p>';
   const mine=()=>{
     const t=q.value.trim(),c=parseCoord(t),l=searchMine(t);
-    $('#qMine').innerHTML=(c?rowHtml('data-c',icPin,'var(--car)','Visa koordinaten',dec(c.lat,'N','S')+'  '+dec(c.lon,'E','W')):'')+(l.length?'<div class="grp">Mina saker</div>'+l.map((h,i)=>h.kind==='p'?itemHtml(h.o):h.kind==='a'?rowHtml(`data-i="${i}"`,icPin,'var(--g)',h.name,'Plats · '+finds(h.o).length+' fynd'):rowHtml(`data-i="${i}"`,icWalk,'#7a3fb0',h.name,'Spår · '+fmtD(h.o.dist))).join(''):'');
+    $('#qMine').innerHTML=(c?rowHtml('data-c',icPin,'var(--car)','Visa koordinaten',dec(c.lat,'N','S')+'  '+dec(c.lon,'E','W')):'')+(l.length?'<div class="grp">Mina platser och spår</div>'+l.map((h,i)=>h.kind==='p'?itemHtml(h.o):h.kind==='a'?rowHtml(`data-i="${i}"`,icPin,'var(--g)',h.name,'Plats · '+finds(h.o).length+' fynd'):rowHtml(`data-i="${i}"`,icWalk,'#7a3fb0',h.name,'Spår · '+fmtD(h.o.dist))).join(''):'');
     bindItems();
     $('#qMine').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const h=l[b.dataset.i];h.kind==='a'?showArea(h.o.id):showWalk(h.o.id)});
     const cb=$('#qMine').querySelector('[data-c]');if(cb)cb.onclick=()=>showFound({name:'Koordinat',sub:'',...c});
