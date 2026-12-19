@@ -7,6 +7,10 @@ Versionsnummer: STORT.MELLAN.LITET
 
 Vid varje ny version uppdateras `VERSION` i `index.html` och `V` i `sw.js`, så att telefonen hämtar den nya versionen.
 
+## 2.6.0 – 2026-12-19
+- Sök på kartan: egna platser, fynd och spår visas medan du skriver. Tryck Sök för att även hitta orter och platser
+  via OpenStreetMap, eller skriv koordinater. En träff kan sparas som plats.
+
 ## 2.5.0 – 2026-12-18
 - Gå till: navigera till ett fynd, en plats eller bilen direkt i appen. En pil visar riktningen, avståndet räknas
   ner och en linje visas på kartan. Pilen visar fågelvägen. Appen säger till när du är framme.

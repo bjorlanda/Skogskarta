@@ -121,6 +121,12 @@ textarea{min-height:76px;resize:vertical}
 .cmp #cmpT:not(:empty){display:block}
 .cmp #bCmp{box-shadow:0 0 0 3px var(--car),0 2px 10px #0003}
 .me{width:18px;height:18px;border-radius:50%;background:var(--car);border:3px solid #fff;box-shadow:0 0 0 6px #2a6fdb40}
+#bFindQ{position:fixed;left:calc(env(safe-area-inset-left) + 12px);top:calc(env(safe-area-inset-top) + 64px);z-index:500}
+#qForm{display:flex;gap:8px}
+#qForm input{flex:1;min-width:0;-webkit-appearance:none;appearance:none}
+#qForm button{flex:none;min-height:46px;padding:0 16px;border-radius:12px;background:var(--g);color:#fff;font-weight:700}
+#qForm button:disabled{opacity:.5}
+.searching #sheet{min-height:min(70vh,560px)}
 #side{display:contents}
 #brand,#bar #bLayerM,#bMenu{display:none}
 #bar button.cur{background:var(--line)}
@@ -134,6 +140,9 @@ textarea{min-height:76px;resize:vertical}
   .tabs button{flex:1 1 auto;padding:0 6px;font-size:14px}
   .stat div{padding:10px 4px}
   #map{left:var(--pw)}
+  #bFindQ{left:calc(var(--pw) + 12px);top:calc(env(safe-area-inset-top) + 120px)}
+  .searching #bar{display:none}
+  .searching #sheet{min-height:0}
   #side{position:fixed;left:0;top:0;bottom:0;width:var(--pw);display:flex;flex-direction:column;background:var(--card);border-right:1px solid var(--line);box-shadow:2px 0 16px #0003;z-index:700;padding-top:env(safe-area-inset-top)}
   #brand{display:flex;align-items:center;gap:10px;padding:14px 18px 4px;font-size:20px;font-weight:700}
   #brand img{width:32px;height:32px;border-radius:8px}
@@ -183,6 +192,7 @@ textarea{min-height:76px;resize:vertical}
   <button class="rnd" id="bLayer" aria-label="Byt karta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 8l10 5 10-5-10-5Z"/><path d="m2 13 10 5 10-5"/></svg></button>
 </div>
 <button class="rnd" id="bMenu" aria-controls="side" aria-expanded="true" aria-label="Dölj menyn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path id="bMenuP" d="m14 6-6 6 6 6"/></svg></button>
+<button class="rnd" id="bFindQ" aria-label="Sök"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button>
 <svg id="aim" viewBox="0 0 44 44" fill="none" stroke="#e8692a" stroke-width="3"><circle cx="22" cy="22" r="9"/><path d="M22 2v10M22 32v10M2 22h10M32 22h10"/></svg>
 
 <aside id="side">
@@ -209,7 +219,7 @@ textarea{min-height:76px;resize:vertical}
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION='2.5.0';
+const VERSION='2.6.0';
 const KEY='skogskarta.v1';
 const CATS={
   svamp:{n:'Svamp',c:'#d98e0f',svg:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.5 6.5C2.5 5 7 4 12 4s9.5 1 9.5 2.5c0 1-1.2 1.6-2.8 2.8C16 11.3 14.4 13 14 18.5c-.1 1.4-.8 2.5-2 2.5s-1.9-1.1-2-2.5C9.6 13 8 11.3 5.3 9.3 3.7 8.1 2.5 7.5 2.5 6.5Z"/><path d="M8 9.5l3 4M16 9.5l-3 4M12 9.5v4" stroke="#d98e0f" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg>'},
@@ -324,8 +334,9 @@ function syncMenu(){
 }
 $('#bMenu').onclick=()=>{D.menuHidden=!document.documentElement.classList.contains('nomenu');peek=false;save();syncMenu()};
 syncMenu();
-function open(title,html){$('#aim').classList.remove('on');$('#sheet').style.maxHeight='';peek=true;syncMenu();$('#sTitle').textContent=title;$('#sbody').innerHTML=html;$('#sbody').scrollTop=0;$('#sheet').classList.add('on');$('#shade').classList.add('on');markAct()}
-function close(){$('#sheet').style.maxHeight='';$('#sheet').classList.remove('on');$('#shade').classList.remove('on');$('#aim').classList.remove('on');act=null;markAct();peek=false;syncMenu()}
+const setSearching=on=>document.documentElement.classList.toggle('searching',on);
+function open(title,html){setSearching(false);$('#aim').classList.remove('on');$('#sheet').style.maxHeight='';peek=true;syncMenu();$('#sTitle').textContent=title;$('#sbody').innerHTML=html;$('#sbody').scrollTop=0;$('#sheet').classList.add('on');$('#shade').classList.add('on');markAct()}
+function close(){setSearching(false);document.activeElement?.blur?.();$('#sheet').style.maxHeight='';$('#sheet').classList.remove('on');$('#shade').classList.remove('on');$('#aim').classList.remove('on');act=null;markAct();peek=false;syncMenu()}
 wide.addEventListener('change',()=>map.invalidateSize());
 $('#sClose').onclick=close;$('#shade').onclick=close;
 $('#bar').addEventListener('click',e=>{const b=e.target.closest('button');if(b)act=b.id},true);
@@ -365,8 +376,8 @@ function showArea(id){
   $('#aEdit').onclick=()=>areaForm(a,false);
   $('#aGo')&&($('#aGo').onclick=()=>{close();startNav(a.id)});
 }
-function areaForm(a,isNew){
-  const w={where:isNew?(me?'me':'aim'):hasPos(a)?'keep':'aim'};
+function areaForm(a,isNew,where){
+  const w={where:where||(isNew?(me?'me':'aim'):hasPos(a)?'keep':'aim')};
   open(isNew?'Ny plats':'Ändra plats',`
     <label for="aName">Namn</label><input id="aName" value="${esc(a.name)}" placeholder="t.ex. Svampskogen 1">
     <label for="aNote">Anteckning</label><textarea id="aNote" placeholder="Var man parkerar, vad som brukar växa här…">${esc(a.note)}</textarea>
@@ -587,17 +598,91 @@ function showList(){
   $('#sbody').querySelectorAll('.gn').forEach(b=>b.onclick=()=>showArea(b.dataset.a));
   $('#sbody').querySelectorAll('.ga').forEach(b=>b.onclick=()=>{const id=b.dataset.x,on=!openAreas.has(id);openAreas[on?'add':'delete'](id);b.setAttribute('aria-expanded',String(on));b.parentElement.nextElementSibling.hidden=!on});
   $('#lDraw')&&($('#lDraw').onclick=()=>areaForm({id:uid(),name:'',note:''},true));
-  $('#sbody').querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{const w=D.walks.find(x=>x.id===b.dataset.w);shownWalk=w.id;drawWalks();close();if(w.pts.length>1)goTo(w.pts.map(p=>[p[0],p[1]]));
-    setTimeout(()=>open(w.name,`<div class="stat"><div><b>${fmtD(w.dist)}</b><small>sträcka</small></div><div><b>${fmtT(w.dur||0)}</b><small>tid</small></div><div><b>${new Date(w.t).toLocaleDateString('sv-SE',{day:'numeric',month:'short'})}</b><small>datum</small></div></div>
-      <div class="row"><button class="btn alt" id="wHide">Visa kartan</button><button class="btn warn" id="wDel">Ta bort</button></div>`),50);
-    setTimeout(()=>{$('#wHide').onclick=close;$('#wDel').onclick=()=>{if($('#wDel').dataset.sure){D.walks=D.walks.filter(x=>x.id!==w.id);markDeleted(w.id);save();drawWalks();close();toast('Borttagen')}else{$('#wDel').dataset.sure=1;$('#wDel').textContent='Tryck igen för att ta bort'}}},80)});
+  $('#sbody').querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>showWalk(b.dataset.w));
   $('#xOut')&&($('#xOut').onclick=exportData);
   $('#xIn')&&($('#xIn').onchange=importData);
   $('#xGpx')&&($('#xGpx').onclick=exportGpx);
 }
+function showWalk(id){const w=D.walks.find(x=>x.id===id);if(!w)return;shownWalk=w.id;drawWalks();close();if(w.pts.length>1)goTo(w.pts.map(p=>[p[0],p[1]]));
+    setTimeout(()=>open(w.name,`<div class="stat"><div><b>${fmtD(w.dist)}</b><small>sträcka</small></div><div><b>${fmtT(w.dur||0)}</b><small>tid</small></div><div><b>${new Date(w.t).toLocaleDateString('sv-SE',{day:'numeric',month:'short'})}</b><small>datum</small></div></div>
+      <div class="row"><button class="btn alt" id="wHide">Visa kartan</button><button class="btn warn" id="wDel">Ta bort</button></div>`),50);
+    setTimeout(()=>{$('#wHide').onclick=close;$('#wDel').onclick=()=>{if($('#wDel').dataset.sure){D.walks=D.walks.filter(x=>x.id!==w.id);markDeleted(w.id);save();drawWalks();close();toast('Borttagen')}else{$('#wDel').dataset.sure=1;$('#wDel').textContent='Tryck igen för att ta bort'}}},80)}
 $('#bList').onclick=showList;
 function itemHtml(p){return `<button class="item" data-p="${esc(p.id)}"><span class="ic" style="background:${CATS[p.cat].c}">${CATS[p.cat].svg.replace('<svg','<svg width="20" height="20"')}</span><span class="t"><b>${esc(p.name||CATS[p.cat].n)}</b><small>${esc(CATS[p.cat].n)} · ${fmtDate(p.t)}${me?' · '+fmtD(dist([me.lat,me.lon],[p.lat,p.lon])):''}</small></span></button>`}
 function bindItems(){$('#sbody').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const p=D.places.find(x=>x.id===b.dataset.p);close();goTo([[p.lat,p.lon]]);setTimeout(()=>{findLayer.addTo(map);[pinLayer,findLayer].forEach(g=>g.eachLayer(m=>{if(m.pid===p.id)m.openPopup()}))},350)})}
+
+/* ---------- sök ---------- */
+/* Egna saker söks direkt på enheten. Ortnamn söks hos OpenStreetMap (Nominatim) först när man trycker Sök:
+   deras regler tillåter inte sökning medan man skriver, och högst en fråga per sekund. */
+const fold=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const qCache=new Map();let qText='',qTok=0,qLast=0;
+function searchMine(q){
+  const w=fold(q).split(/\s+/).filter(Boolean);if(!w.length)return[];
+  const hit=(kind,o,name,extra)=>{const n=fold(name),all=n+' '+fold(extra);return w.every(x=>all.includes(x))?{kind,o,rank:n.startsWith(w[0])?0:w.every(x=>n.includes(x))?1:2,name}:null};
+  return[...D.areas.map(a=>hit('a',a,a.name,a.note)),
+    ...D.places.map(p=>hit('p',p,p.name||CATS[p.cat].n,[CATS[p.cat].n,p.note,areaOf(p.areaId)?.name].join(' '))),
+    ...D.walks.map(k=>hit('w',k,k.name,'spår'))].filter(Boolean).sort((a,b)=>a.rank-b.rank||a.name.localeCompare(b.name,'sv',{numeric:true})).slice(0,30);
+}
+/* Koordinater, t.ex. 57,77000 11,86000 eller 57.77, 11.86 */
+function parseCoord(q){const m=/^\s*(-?\d{1,2}[.,]\d+)\s*°?\s*N?\s*[,;]?\s+(-?\d{1,3}[.,]\d+)\s*°?\s*[EÖ]?\s*$/i.exec(q)||/^\s*(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)\s*$/.exec(q);if(!m)return null;const la=+m[1].replace(',','.'),lo=+m[2].replace(',','.');return Math.abs(la)<=85&&Math.abs(lo)<=180?{lat:la,lon:lo}:null}
+const rowHtml=(attr,ic,color,b,sm)=>`<button class="item" ${attr}><span class="ic" style="background:${color}">${ic}</span><span class="t"><b>${esc(b)}</b><small>${esc(sm)}</small></span></button>`;
+const icPin=CATS.annat.svg.replace('<svg','<svg width="20" height="20"');
+const icWalk='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 18c4 0 3-6 8-6s4-6 8-6"/></svg>';
+function showSearch(){
+  act=null;
+  open('Sök',`<form id="qForm" role="search"><input id="q" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" aria-label="Sök" placeholder="Fynd, plats eller ortnamn" value="${esc(qText)}"><button id="qGo">Sök</button></form><div id="qMine"></div><div id="qExt" aria-live="polite"></div>`);
+  setSearching(true);
+  const q=$('#q');q.focus({preventScroll:true});q.select();
+  const hint='<p class="note">Dina egna platser, fynd och spår visas medan du skriver. Tryck Sök för att även hitta orter och platser på kartan. Då skickas sökordet och ungefär vilket område kartan visar till OpenStreetMap, men inget av det du har sparat.</p>';
+  const mine=()=>{
+    const t=q.value.trim(),c=parseCoord(t),l=searchMine(t);
+    $('#qMine').innerHTML=(c?rowHtml('data-c',icPin,'var(--car)','Visa koordinaten',dec(c.lat,'N','S')+'  '+dec(c.lon,'E','W')):'')+(l.length?'<div class="grp">Mina saker</div>'+l.map((h,i)=>h.kind==='p'?itemHtml(h.o):h.kind==='a'?rowHtml(`data-i="${i}"`,icPin,'var(--g)',h.name,'Plats · '+finds(h.o).length+' fynd'):rowHtml(`data-i="${i}"`,icWalk,'#7a3fb0',h.name,'Spår · '+fmtD(h.o.dist))).join(''):'');
+    bindItems();
+    $('#qMine').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const h=l[b.dataset.i];h.kind==='a'?showArea(h.o.id):showWalk(h.o.id)});
+    const cb=$('#qMine').querySelector('[data-c]');if(cb)cb.onclick=()=>showFound({name:'Koordinat',sub:'',...c});
+    return l.length||c;
+  };
+  q.oninput=()=>{qText=q.value;qTok++;$('#qGo').disabled=false;mine();$('#qExt').innerHTML=q.value.trim()?'':hint};
+  $('#qForm').onsubmit=e=>{e.preventDefault();const t=q.value.trim();if(!t)return;q.blur();if(!parseCoord(t))searchExt(t,mine())};
+  mine();$('#qExt').innerHTML=hint;
+}
+async function searchExt(t,any){
+  const tok=++qTok,box=$('#qExt'),go=$('#qGo'),live=()=>tok===qTok&&box.isConnected;
+  const msg=m=>{box.innerHTML=`<div class="grp">Orter och platser</div><p class="note">${m}</p>`};
+  go.disabled=true;msg('Söker…');
+  let l=qCache.get(fold(t));
+  try{
+    if(!l){
+      const wait=qLast+1100-Date.now();if(wait>0)await new Promise(ok=>setTimeout(ok,wait));
+      if(!live())return;
+      qLast=Date.now();
+      /* Träffar nära kartan först. Bara ett grovt område skickas, aldrig den exakta positionen. */
+      const c=map.getCenter(),la=Math.round(c.lat),lo=Math.round(c.lng);
+      const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),12000);
+      const res=await fetch('https://nominatim.openstreetmap.org/search?'+new URLSearchParams({format:'jsonv2',q:t,limit:'8','accept-language':'sv',viewbox:[lo-1.5,la+1,lo+1.5,la-1].join(',')}),{signal:ac.signal}).finally(()=>clearTimeout(tm));
+      if(!res.ok)throw new Error(res.status);
+      l=(await res.json()).map(o=>{const a=String(o.display_name||'').split(', '),bb=(o.boundingbox||[]).map(Number);return{name:o.name||a[0],sub:a.slice(o.name&&a[0]!==o.name?0:1).slice(0,3).join(', '),lat:+o.lat,lon:+o.lon,bb:bb.length===4&&bb.every(Number.isFinite)?bb:null}}).filter(o=>Number.isFinite(o.lat)&&Number.isFinite(o.lon));
+      qCache.set(fold(t),l);
+    }
+  }catch(e){if(live()){go.disabled=false;msg(navigator.onLine===false?'Du verkar sakna internet. Dina egna saker går att söka ändå.':'Ortsökningen svarar inte just nu. Försök igen om en stund.')}return}
+  if(!live())return;
+  go.disabled=false;
+  if(!l.length)return msg(any?'Inga orter hittades.':'Inget hittades. Kontrollera stavningen.');
+  box.innerHTML='<div class="grp">Orter och platser</div>'+l.map((o,i)=>rowHtml(`data-e="${i}"`,icPin,'var(--car)',o.name,[o.sub,me?fmtD(dist([me.lat,me.lon],[o.lat,o.lon])):''].filter(Boolean).join(' · '))).join('')+'<p class="note">Sökresultat © OpenStreetMap</p>';
+  box.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>showFound(l[b.dataset.e]));
+}
+/* Träffen visas med en tillfällig nål som försvinner när rutan stängs. */
+let foundPin=null;
+function showFound(o){
+  close();if(foundPin)map.removeLayer(foundPin);
+  goTo(o.bb?[[o.bb[0],o.bb[2]],[o.bb[1],o.bb[3]]]:[[o.lat,o.lon]]);
+  const m=foundPin=L.marker([o.lat,o.lon],{icon:L.divIcon({className:'',html:`<div class="pin" style="background:var(--car)">${CATS.annat.svg}</div>`,iconSize:[34,34],iconAnchor:[17,34],popupAnchor:[0,-30]}),zIndexOffset:900}).addTo(map);
+  const el=document.createElement('div');el.className='pop';
+  el.innerHTML=`<b>${esc(o.name)}</b>${o.sub?`<small>${esc(o.sub)}</small>`:''}<div class="act"><button class="go">Spara som plats</button></div>`;
+  el.querySelector('.go').onclick=()=>{map.closePopup();map.setView([o.lat,o.lon],Math.max(map.getZoom(),15),{animate:false});areaForm({id:uid(),name:o.name==='Koordinat'?'':o.name,note:''},true,'aim')};
+  m.bindPopup(el,POP).on('popupclose',()=>{map.removeLayer(m);if(foundPin===m)foundPin=null}).openPopup();
+}
+$('#bFindQ').onclick=showSearch;
 
 /* ---------- synk via fil ---------- */
 function markDeleted(id){D.del=D.del||{};D.del[id]=Date.now()}
