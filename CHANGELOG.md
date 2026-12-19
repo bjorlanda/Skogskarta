@@ -7,6 +7,10 @@ Versionsnummer: STORT.MELLAN.LITET
 
 Vid varje ny version uppdateras `VERSION` i `index.html` och `V` i `sw.js`, så att telefonen hämtar den nya versionen.
 
+## 2.6.1 – 2026-12-19
+- Karttyp ligger nu på kartans högra kant även på iPad, i stället för i menyn. Terräng, Karta och Satellit
+  fälls ut bredvid knappen.
+
 ## 2.6.0 – 2026-12-19
 - Sök på kartan: egna platser, fynd och spår visas medan du skriver. Tryck Sök för att även hitta orter och platser
   via OpenStreetMap, eller skriv koordinater. En träff kan sparas som plats.
