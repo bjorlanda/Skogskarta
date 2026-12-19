@@ -7,6 +7,9 @@ Versionsnummer: STORT.MELLAN.LITET
 
 Vid varje ny version uppdateras `VERSION` i `index.html` och `V` i `sw.js`, så att telefonen hämtar den nya versionen.
 
+## 2.7.1 – 2026-12-19
+- Dela skickar nu bara en kartlänk, direkt när man trycker. För spår pekar länken på starten.
+
 ## 2.7.0 – 2026-12-19
 - Dela en plats, ett fynd eller ett spår: som fil till någon annan med Skogskartan, som kartlänk eller, för spår,
   som GPX. En plats kan delas med eller utan sina fynd.
