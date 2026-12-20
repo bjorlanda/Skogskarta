@@ -1,4 +1,4 @@
-const V='skogskarta-2.13.0',T='skogskarta-tiles';
+const V='skogskarta-2.13.1',T='skogskarta-tiles';
 const SHELL=['./','index.html','manifest.webmanifest','icon-180.png','https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css','https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V&&k!==T).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
