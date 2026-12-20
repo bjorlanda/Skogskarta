@@ -276,7 +276,7 @@ textarea{min-height:76px;resize:vertical}
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION='2.17.1';
+const VERSION='2.17.2';
 $('#ver').textContent='Version '+VERSION;$('#ver2').textContent='version '+VERSION;
 const KEY='skogskarta.v1';
 const CATS={
@@ -325,7 +325,7 @@ function onPos(p){
 function onErr(e){toast(e.code===1?'Tillåt platstjänster för Safari i Inställningar → Integritet → Platstjänster':'Hittar inte din position just nu')}
 if('geolocation' in navigator)navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:3000,timeout:20000});
 /* Positionsknappen är alltid nåbar. Är något öppet stängs allt och kartan går tillbaka till din position. */
-function anyOpen(){return $('#sheet').classList.contains('on')||!$('#lPick').hidden||!!document.querySelector('.leaflet-popup')||tags.length>0}
+function anyOpen(){return $('#sheet').classList.contains('on')||!$('#lPick').hidden||!!document.querySelector('.leaflet-popup')||!!tagSel}
 $('#bLoc').onclick=()=>{
   if(anyOpen()&&!$('#aim').classList.contains('on')){
     map.closePopup();clearTag();pickLayer(false);close();
@@ -537,7 +537,7 @@ const FIND_ZOOM=14;
 const POP={minWidth:280,maxWidth:300,autoPanPaddingTopLeft:[8,236]};
 const areaIcon=a=>L.divIcon({className:'',html:`<div class="apin"><div class="pin">${CATS.annat.svg}</div><span>${esc(a.name)}</span></div>`,iconSize:[40,40],iconAnchor:[20,40]});
 function syncFinds(){if(map.getZoom()>=FIND_ZOOM)findLayer.addTo(map);else map.removeLayer(findLayer)}
-map.on('zoomend',syncFinds);
+map.on('zoomend',()=>{syncFinds();drawTags()});
 function drawPins(){
   pinLayer.clearLayers();findLayer.clearLayers();
   for(const a of D.areas)if(hasPos(a))L.marker([a.lat,a.lon],{icon:areaIcon(a),zIndexOffset:-500}).addTo(pinLayer).on('click',()=>{act='bList';showArea(a.id)});
@@ -757,7 +757,8 @@ function tagPlaces(){
 function drawTags(){
   removeTags();if(!tagSel)return;
   const ps=tagPlaces();if(!ps.length){tagSel=null;return}
-  findLayer.addTo(map);
+  /* Utzoomat (1 km och mer) syns varken fynd eller namnbrickor. Valet finns kvar, så brickorna kommer tillbaka när man zoomar in. */
+  if(map.getZoom()<FIND_ZOOM)return;
   const ids=new Set(ps.map(p=>p.id));
   [pinLayer,findLayer].forEach(g=>g.eachLayer(m=>{if(ids.has(m.pid))addTag(m,D.places.find(x=>x.id===m.pid))}));
 }

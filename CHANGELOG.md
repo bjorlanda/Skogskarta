@@ -7,6 +7,9 @@ Versionsnummer: STORT.MELLAN.LITET
 
 Vid varje ny version uppdateras `VERSION` i `index.html` och `V` i `sw.js`, så att telefonen hämtar den nya versionen.
 
+## 2.17.2 – 2026-12-20
+- Vid skalan 1 km och längre ut syns varken fyndens ikoner eller deras namnbrickor, inte heller när en plats är vald. Zoomar man in igen kommer de tillbaka.
+
 ## 2.17.1 – 2026-12-20
 - De korta namnen skrivs nu utan mellanslag: KA1, KA2, KJ1.
 
