@@ -225,7 +225,7 @@ textarea{min-height:76px;resize:vertical}
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION='2.8.1';
+const VERSION='2.8.2';
 $('#ver').textContent='Version '+VERSION;
 const KEY='skogskarta.v1';
 const CATS={
@@ -412,7 +412,7 @@ function areaForm(a,isNew,where){
 const newFind=areaId=>({id:uid(),cat:'svamp',name:'',note:'',where:me?'me':'aim',areaId});
 function pinIcon(cat){const c=CATS[cat]||CATS.annat;return L.divIcon({className:'',html:`<div class="pin" style="background:${c.c}">${c.svg}</div>`,iconSize:[34,34],iconAnchor:[17,34],popupAnchor:[0,-30]})}
 /* Platser, bilen och fynd utan plats syns alltid. Fynd i en plats syns när man zoomat in. */
-const FIND_ZOOM=15;
+const FIND_ZOOM=14;
 /* Rutan ska hamna under de runda knapparna, så att krysset går att trycka på. */
 const POP={minWidth:280,maxWidth:300,autoPanPaddingTopLeft:[8,236]};
 const areaIcon=a=>L.divIcon({className:'',html:`<div class="apin"><div class="pin">${CATS.annat.svg}</div><span>${esc(a.name)}</span></div>`,iconSize:[40,40],iconAnchor:[20,40]});

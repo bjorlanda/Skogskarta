@@ -7,6 +7,9 @@ Versionsnummer: STORT.MELLAN.LITET
 
 Vid varje ny version uppdateras `VERSION` i `index.html` och `V` i `sw.js`, så att telefonen hämtar den nya versionen.
 
+## 2.8.2 – 2026-12-20
+- Fyndens ikoner syns ett zoomsteg tidigare, när skalan visar 300 m (500 m i södra och mellersta Sverige) i stället för 200 m.
+
 ## 2.8.1 – 2026-12-19
 - När du stänger en plats eller ett spår kommer du tillbaka till listan Platser & spår. Stäng listan för att se bara kartan.
 
