@@ -7,6 +7,10 @@ Versionsnummer: STORT.MELLAN.LITET
 
 Vid varje ny version uppdateras `VERSION` i `index.html` och `V` i `sw.js`, så att telefonen hämtar den nya versionen.
 
+## 2.17.0 – 2026-12-20
+- Nya fynd får korta namn: sortens två första bokstäver med stora bokstäver och ett nummer, t.ex. KA 1, KA 2 för Kantarell och BL 1 för Blåbär. Karl Johan blir KJ. Numreringen gäller per plats.
+- Fynd som redan finns behåller sina namn. Ett gammalt namn som Kantarell 2 räknas med, så nästa blir KA 3.
+
 ## 2.16.1 – 2026-12-20
 - Rättat: när man döpte om ett fynd och tryckte Spara försvann namnbrickorna. Nu ligger de kvar och visar det nya namnet.
 

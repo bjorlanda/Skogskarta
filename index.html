@@ -276,7 +276,7 @@ textarea{min-height:76px;resize:vertical}
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION='2.16.1';
+const VERSION='2.17.0';
 $('#ver').textContent='Version '+VERSION;$('#ver2').textContent='version '+VERSION;
 const KEY='skogskarta.v1';
 const CATS={
@@ -552,11 +552,12 @@ function drawPins(){
 }
 map.on('popupopen',e=>{const b=e.popup.getElement().querySelector('[data-edit]');if(b)b.onclick=()=>{map.closePopup();editPlace(b.dataset.edit)};const g=e.popup.getElement().querySelector('[data-go]');if(g)g.onclick=()=>{map.closePopup();startNav(g.dataset.go)};const s=e.popup.getElement().querySelector('[data-share]');if(s)s.onclick=()=>{map.closePopup();shareLink(s.dataset.share,s.dataset.id)}});
 
-/* Färdiga val. Valet blir fyndets namn, och flera av samma sort på en plats numreras: Blåbär, Blåbär 2, Blåbär 3. */
+/* Färdiga val. Valet ger fyndet ett kort namn: sortens två första bokstäver och ett nummer per plats, t.ex. BL 1, BL 2 (Karl Johan blir KJ). Äldre namn som Blåbär 2 räknas med i numreringen. */
 const KINDS={svamp:['Kantarell','Trattkantarell','Karl Johan'],bar:['Blåbär','Lingon','Smultron','Hallon','Björnbär']};
-const kindNo=(name,k)=>{const n=String(name||'').trim().toLowerCase(),b=k.toLowerCase();if(n===b)return 1;const m=n.startsWith(b+' ')&&/^\d+$/.exec(n.slice(b.length+1));return m?+m[0]:0};
+const kindAbbr=k=>k==='Karl Johan'?'KJ':k.slice(0,2).toUpperCase();
+const kindNo=(name,k)=>{const n=String(name||'').trim().toLowerCase();for(const b of [k.toLowerCase(),kindAbbr(k).toLowerCase()]){if(n===b)return 1;const m=n.startsWith(b)&&/^ ?(\d+)$/.exec(n.slice(b.length));if(m)return +m[1]}return 0};
 const kindOf=p=>(KINDS[p.cat]||[]).find(k=>kindNo(p.name,k))||null;
-function kindName(k,areaId,self){const top=D.places.filter(q=>q.id!==self&&q.cat!=='bil'&&(areaOf(q.areaId)?q.areaId:null)===areaId).reduce((m,q)=>Math.max(m,kindNo(q.name,k)),0);return top?k+' '+(top+1):k}
+function kindName(k,areaId,self){const top=D.places.filter(q=>q.id!==self&&q.cat!=='bil'&&(areaOf(q.areaId)?q.areaId:null)===areaId).reduce((m,q)=>Math.max(m,kindNo(q.name,k)),0);return kindAbbr(k)+' '+(top+1)}
 let formTok=0;
 function placeForm(p,isNew){
   const seg=['svamp','bar','annat'].map(k=>`<button data-c="${k}" class="${p.cat===k?'on':''}">${CATS[k].n}</button>`).join('');
