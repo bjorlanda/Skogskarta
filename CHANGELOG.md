@@ -7,6 +7,9 @@ Versionsnummer: STORT.MELLAN.LITET
 
 Vid varje ny version uppdateras `VERSION` i `index.html` och `V` i `sw.js`, så att telefonen hämtar den nya versionen.
 
+## 2.14.1 – 2026-12-20
+- Fyndens namnbrickor finns kvar på kartan när man stänger ett fynds stora ruta.
+
 ## 2.14.0 – 2026-12-20
 - När man väljer en plats visas namnbrickor för alla fynd på platsen. Trycker man på en bricka öppnas fyndets stora ruta.
 
