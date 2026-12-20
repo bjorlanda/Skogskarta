@@ -276,7 +276,7 @@ textarea{min-height:76px;resize:vertical}
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION='2.16.0';
+const VERSION='2.16.1';
 $('#ver').textContent='Version '+VERSION;$('#ver2').textContent='version '+VERSION;
 const KEY='skogskarta.v1';
 const CATS={
@@ -502,7 +502,7 @@ function showArea(id){
     <div class="row"><button class="btn alt" id="aShare">Dela</button><button class="btn alt" id="aEdit">Ändra</button></div>${hasPos(a)?mapLinks(a.lat,a.lon,a.name)+coordHtml(a):''}`,'area');
   bindItems();
   const pts=[...f,...(hasPos(a)?[a]:[])].map(p=>[p.lat,p.lon]);
-  if(pts.length){goTo(pts);if(f.length)setTimeout(()=>{if(areaOf(id))showTags(finds(areaOf(id)))},350)}else toast('Platsen har ingen position än. Tryck på Ändra för att lägga in den.');
+  if(pts.length){goTo(pts);if(f.length)setTimeout(()=>{if(areaOf(id))showTags({area:id})},350)}else toast('Platsen har ingen position än. Tryck på Ändra för att lägga in den.');
   back=()=>backToList('svamp');
   $('#aAdd').onclick=()=>{placeForm(newFind(a.id),true);back=()=>showArea(a.id)};
   $('#aEdit').onclick=()=>areaForm(a,false);
@@ -548,7 +548,7 @@ function drawPins(){
       const d=me?' · '+fmtD(dist([me.lat,me.lon],[p.lat,p.lon]))+' bort':'';
       return `<div class="pop"><b>${esc(p.name||CATS[p.cat].n)}</b><small>${esc(CATS[p.cat].n)}${areaOf(p.areaId)?' · '+esc(areaOf(p.areaId).name):''} · ${fmtDate(p.t)}${d}</small>${p.note?`<p>${esc(p.note)}</p>`:''}${coordHtml(p)}${mapLinks(p.lat,p.lon,findName(p))}<div class="act"><button class="go" data-go="${esc(p.id)}">Gå till</button><button data-edit="${esc(p.id)}">Ändra</button>${p.cat==='bil'?'':`<button data-share="p" data-id="${esc(p.id)}">Dela</button>`}</div></div>`},POP);
   }
-  syncFinds();navTick();
+  syncFinds();drawTags();navTick();
 }
 map.on('popupopen',e=>{const b=e.popup.getElement().querySelector('[data-edit]');if(b)b.onclick=()=>{map.closePopup();editPlace(b.dataset.edit)};const g=e.popup.getElement().querySelector('[data-go]');if(g)g.onclick=()=>{map.closePopup();startNav(g.dataset.go)};const s=e.popup.getElement().querySelector('[data-share]');if(s)s.onclick=()=>{map.closePopup();shareLink(s.dataset.share,s.dataset.id)}});
 
@@ -741,17 +741,26 @@ function showWalk(id){const w=D.walks.find(x=>x.id===id);if(!w)return;shownWalk=
     setTimeout(()=>{if(!$('#wHide'))return;back=()=>backToList('walks');$('#wHide').onclick=close;$('#wShare').onclick=()=>shareLink('w',w.id);$('#wDel').onclick=()=>{if($('#wDel').dataset.sure){D.walks=D.walks.filter(x=>x.id!==w.id);markDeleted(w.id);save();drawWalks();backToList('walks');toast('Borttagen')}else{$('#wDel').dataset.sure=1;$('#wDel').textContent='Tryck igen för att ta bort'}}},80)}
 $('#bList').onclick=showList;
 function itemHtml(p){return `<button class="item" data-p="${esc(p.id)}"><span class="ic" style="background:${CATS[p.cat].c}">${CATS[p.cat].svg.replace('<svg','<svg width="20" height="20"')}</span><span class="t"><b>${esc(p.name||CATS[p.cat].n)}</b><small>${esc(CATS[p.cat].n)} · ${fmtDate(p.t)}${me?' · '+fmtD(dist([me.lat,me.lon],[p.lat,p.lon])):''}</small></span></button>`}
-function bindItems(){$('#sbody').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const p=D.places.find(x=>x.id===b.dataset.p);close();goTo([[p.lat,p.lon]]);setTimeout(()=>{findLayer.addTo(map);[pinLayer,findLayer].forEach(g=>g.eachLayer(m=>{if(m.pid===p.id)showTag(m,p)}))},350)})}
-/* Väljer man ett fynd i menyn visas först en liten namnbricka. Trycker man på den öppnas den stora rutan. */
-/* Väljer man en plats visas namnbrickor för alla fynd på platsen. */
-let tags=[];
-function clearTag(){tags.forEach(t=>map.removeLayer(t));tags=[]}
-function showTags(ps){
-  clearTag();map.closePopup();findLayer.addTo(map);
+function bindItems(){$('#sbody').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const p=D.places.find(x=>x.id===b.dataset.p);close();goTo([[p.lat,p.lon]]);setTimeout(()=>showTags({ids:[p.id]}),350)})}
+/* Väljer man ett fynd i menyn visas först en liten namnbricka. Trycker man på den öppnas den stora rutan.
+   Väljer man en plats visas namnbrickor för alla fynd på platsen.
+   Valet kommer ihåg vad som är valt, så att brickorna ritas om med rätt namn när ett fynd har ändrats. */
+let tags=[],tagSel=null;
+function removeTags(){tags.forEach(t=>map.removeLayer(t));tags=[]}
+function clearTag(){removeTags();tagSel=null}
+function tagPlaces(){
+  if(!tagSel)return [];
+  if(tagSel.area){const a=areaOf(tagSel.area);return a?finds(a):[]}
+  return D.places.filter(p=>tagSel.ids.includes(p.id));
+}
+function drawTags(){
+  removeTags();if(!tagSel)return;
+  const ps=tagPlaces();if(!ps.length){tagSel=null;return}
+  findLayer.addTo(map);
   const ids=new Set(ps.map(p=>p.id));
   [pinLayer,findLayer].forEach(g=>g.eachLayer(m=>{if(ids.has(m.pid))addTag(m,D.places.find(x=>x.id===m.pid))}));
 }
-function showTag(m,p){clearTag();map.closePopup();addTag(m,p)}
+function showTags(sel){map.closePopup();tagSel=sel;drawTags()}
 function addTag(m,p){
   const tag=L.tooltip({permanent:true,interactive:true,direction:'top',offset:[0,-36],opacity:1,className:'ntag'}).setLatLng(m.getLatLng()).setContent(esc(p.name||CATS[p.cat].n)).addTo(map);
   tags.push(tag);
