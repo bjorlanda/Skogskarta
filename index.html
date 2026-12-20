@@ -53,6 +53,8 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 #bar button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;white-space:nowrap;font-weight:600;padding:6px 0;border-radius:12px;min-height:56px}
 #bar button:active{background:var(--line)}
 #bar svg{width:26px;height:26px}
+#barT{grid-column:1/-1;text-align:center;font-size:13px;font-weight:700;line-height:1;padding:0 0 2px}
+#barT small{font-weight:400;opacity:.65}
 #bRec.on{color:var(--acc)}
 
 /* ark */
@@ -110,7 +112,7 @@ textarea{min-height:76px;resize:vertical}
 .ga{flex:none;width:48px;height:48px;display:grid;place-items:center}
 .ga svg{width:22px;height:22px;transition:transform .2s}
 .ga[aria-expanded=true] svg{transform:rotate(180deg)}
-.leaflet-bottom{bottom:calc(env(safe-area-inset-bottom) + 86px)}
+.leaflet-bottom{bottom:calc(env(safe-area-inset-bottom) + 102px)}
 .pin{width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:grid;place-items:center;box-shadow:0 2px 6px #0006;border:2px solid #fff}
 .pin svg{transform:rotate(45deg);width:18px;height:18px;color:#fff}
 .apin{position:relative;width:40px;height:40px}
@@ -154,6 +156,7 @@ textarea{min-height:76px;resize:vertical}
   .searching #bar{display:none}
   .searching #sheet{min-height:0}
   #side{position:fixed;left:0;top:0;bottom:0;width:var(--pw);display:flex;flex-direction:column;background:var(--card);border-right:1px solid var(--line);box-shadow:2px 0 16px #0003;z-index:700;padding-top:env(safe-area-inset-top)}
+  #barT{display:none}
   #brand{display:flex;align-items:center;gap:10px;padding:14px 18px 4px;font-size:20px;font-weight:700}
   #brand small{display:block;font-size:12px;font-weight:400;line-height:1.3;opacity:.65}
   #brand img{width:32px;height:32px;border-radius:8px}
@@ -208,6 +211,7 @@ textarea{min-height:76px;resize:vertical}
 <aside id="side">
 <div id="brand"><img src="icon-180.png?v=3" alt=""><div>Skogskartan<small id="ver"></small></div></div>
 <nav id="bar">
+  <div id="barT">Skogskartan <small id="ver2"></small></div>
   <button id="bAdd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z"/><path d="M12 7v5M9.5 9.5h5"/></svg>Ny plats</button>
   <button id="bFind"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11c0-4 4-7 9-7s9 3 9 7c0 1-4 2-9 2s-9-1-9-2Z"/><path d="M9.5 13 9 18.5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2L14.5 13"/></svg>Nytt fynd</button>
   <button id="bRec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 4a1.5 1.5 0 1 0 0 .1M9 21l2-6 3 2v4M7 12l3-4 4 2 3 3M11 15l-1-5"/></svg><span id="bRecL">Nytt spår</span></button>
@@ -228,8 +232,8 @@ textarea{min-height:76px;resize:vertical}
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION='2.10.0';
-$('#ver').textContent='Version '+VERSION;
+const VERSION='2.11.0';
+$('#ver').textContent='Version '+VERSION;$('#ver2').textContent='version '+VERSION;
 const KEY='skogskarta.v1';
 const CATS={
   svamp:{n:'Svamp',c:'#d98e0f',svg:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.5 6.5C2.5 5 7 4 12 4s9.5 1 9.5 2.5c0 1-1.2 1.6-2.8 2.8C16 11.3 14.4 13 14 18.5c-.1 1.4-.8 2.5-2 2.5s-1.9-1.1-2-2.5C9.6 13 8 11.3 5.3 9.3 3.7 8.1 2.5 7.5 2.5 6.5Z"/><path d="M8 9.5l3 4M16 9.5l-3 4M12 9.5v4" stroke="#d98e0f" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg>'},
