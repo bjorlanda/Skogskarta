@@ -81,6 +81,17 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 #shade{position:fixed;inset:0;background:#0004;z-index:650;display:none}
 #shade.on{display:block}
 .x{width:44px;height:44px;border-radius:50%;background:var(--line);font-size:20px}
+/* Hjälp: frågetecknet i rutans överkant öppnar ett fönster på kartan som stängs med krysset */
+.hq{width:44px;height:44px;border-radius:50%;border:2px solid var(--g2);color:var(--g2);font-size:20px;font-weight:700}
+.hq[hidden]{display:none}
+#help{position:fixed;z-index:800;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translateX(-50%);width:min(440px,calc(100vw - 24px));max-height:calc(100% - env(safe-area-inset-top) - 24px);display:flex;flex-direction:column;background:var(--card);border-radius:18px;box-shadow:0 6px 30px #0006}
+#help[hidden]{display:none}
+#help header{display:flex;align-items:center;gap:8px;padding:12px 12px 4px 16px}
+#help h2{margin:0;font-size:19px;flex:1}
+#hBody{overflow-y:auto;padding:0 16px 16px}
+#hBody p{margin:8px 0}
+#hBody ol,#hBody ul{padding-left:20px;margin:6px 0}
+#hBody li{margin:4px 0}
 label{display:block;font-size:14px;color:var(--mut);margin:12px 0 4px}
 input,textarea,select{width:100%;font:16px/1.4 inherit;font-family:inherit;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 textarea{min-height:76px;resize:vertical}
@@ -196,6 +207,7 @@ textarea{min-height:76px;resize:vertical}
   #top{left:calc(var(--pw) + 12px)}
   #aim{left:calc(var(--pw) + (100vw - var(--pw)) / 2)}
   #toast{left:calc(var(--pw) + (100vw - var(--pw)) / 2)}
+  #help{left:calc(var(--pw) + (100vw - var(--pw)) / 2);width:min(460px,calc(100vw - var(--pw) - 24px))}
   .leaflet-bottom{bottom:env(safe-area-inset-bottom)}
   #sbody{padding-bottom:calc(env(safe-area-inset-bottom) + 24px)}
 }
@@ -248,19 +260,23 @@ textarea{min-height:76px;resize:vertical}
 </nav>
 
 <section id="sheet" role="dialog" aria-modal="true">
-  <header><h2 id="sTitle"></h2><button class="x" id="sClose" aria-label="Stäng">×</button></header>
+  <header><h2 id="sTitle"></h2><button class="hq" id="sHelp" aria-label="Hjälp" aria-haspopup="dialog" hidden>?</button><button class="x" id="sClose" aria-label="Stäng">×</button></header>
   <div id="sbody"></div>
 </section>
 </aside>
 <div id="shade"></div>
 <div id="toast"></div>
+<section id="help" role="dialog" aria-labelledby="hTitle" hidden>
+  <header><h2 id="hTitle"></h2><button class="x" id="hClose" aria-label="Stäng hjälpen">×</button></header>
+  <div id="hBody"></div>
+</section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION='2.15.0';
+const VERSION='2.16.0';
 $('#ver').textContent='Version '+VERSION;$('#ver2').textContent='version '+VERSION;
 const KEY='skogskarta.v1';
 const CATS={
@@ -415,9 +431,38 @@ const setSearching=on=>document.documentElement.classList.toggle('searching',on)
 /* Krysset går ett steg tillbaka när rutan har en föregående vy (back), annars stängs den. */
 let back=null;
 function goBack(){const b=back;back=null;b?b():close()}
-function open(title,html){back=null;setSearching(false);$('#aim').classList.remove('on');$('#sheet').style.maxHeight='';peek=true;syncMenu();$('#sTitle').textContent=title;$('#sbody').innerHTML=html;$('#sbody').scrollTop=0;$('#sheet').classList.add('on');$('#shade').classList.add('on');markAct()}
-function close(){back=null;setSearching(false);document.activeElement?.blur?.();$('#sheet').style.maxHeight='';$('#sheet').classList.remove('on');$('#shade').classList.remove('on');$('#aim').classList.remove('on');act=null;markAct();peek=false;syncMenu()}
+function open(title,html,help){back=null;setHelp(help);setSearching(false);$('#aim').classList.remove('on');$('#sheet').style.maxHeight='';peek=true;syncMenu();$('#sTitle').textContent=title;$('#sbody').innerHTML=html;$('#sbody').scrollTop=0;$('#sheet').classList.add('on');$('#shade').classList.add('on');markAct()}
+function close(){back=null;setHelp(null);setSearching(false);document.activeElement?.blur?.();$('#sheet').style.maxHeight='';$('#sheet').classList.remove('on');$('#shade').classList.remove('on');$('#aim').classList.remove('on');act=null;markAct();peek=false;syncMenu()}
 wide.addEventListener('change',()=>map.invalidateSize());
+/* ---------- hjälp ---------- */
+const HELP={
+  svamp:['Platser',`<p>Här ser du alla dina platser, till exempel en svampskog, och fynden som finns där.</p>
+    <ul><li>Tryck på en plats för att se den på kartan. Fynden visas med namnbrickor.</li><li>Tryck på pilen till höger för att fälla ut fynden i listan.</li><li>Tryck på ett fynd för att se var det ligger.</li><li>Med <b>+ Ny plats</b> sparar du en ny plats.</li></ul>`],
+  walks:['Spår',`<p>Här finns spåren du har spelat in. Tryck på ett spår för att se det på kartan, hur långt det är och hur lång tid det tog.</p><p>Spåret kan delas eller tas bort. Nya spår spelar du in med knappen <b>Nytt spår</b>.</p>`],
+  sync:['Synka',`<p>Så flyttar du dina platser, fynd och spår mellan iPhone och iPad:</p>
+    <ol><li>Tryck på <b>Skicka mina data</b> och välj AirDrop till den andra enheten, eller spara filen i iCloud Drive.</li><li>På den andra enheten öppnar du Skogskartan och trycker på <b>Hämta data från fil</b>.</li></ol>
+    <p>Det som redan finns slås ihop. Inget skrivs över, och det du tagit bort försvinner också på den andra enheten.</p>
+    <p><b>Exportera spår som GPX</b> ger en fil som andra kartappar kan läsa.</p>`],
+  area:['Platser',`<p>En plats är ett ställe du vill hitta tillbaka till, till exempel en svampskog. Fynden du gör sparas på platsen.</p>
+    <ul><li>Välj <b>Där jag står</b> för att använda din position, eller <b>Vid siktet</b> och dra kartan så att det orange siktet hamnar rätt.</li><li><b>Gå till</b> visar en pil och avståndet till platsen.</li><li><b>Dela</b> skickar en kartlänk. Anteckningen följer inte med.</li></ul>`],
+  find:['Fynd',`<p>Ett fynd är ett ställe där något växer, till exempel kantareller eller blåbär.</p>
+    <ul><li>Välj sort. Trycker du på ett av de färdiga namnen blir det fyndets namn.</li><li>Välj vilken plats fyndet hör till. Appen föreslår den närmaste.</li><li>Välj <b>Där jag står</b> eller <b>Vid siktet</b> för var fyndet ska ligga.</li></ul>
+    <p>Fynden syns på kartan när du zoomar in.</p>`],
+  car:['Bilen',`<p>Tryck på <b>Bilen står här nu</b> när du parkerar, så sparas var bilen står.</p><p>När du ska tillbaka visar <b>Gå till bilen</b> vägen i Apple Kartor. Det finns bara en bil sparad åt gången.</p>`],
+  rec:['Spår',`<p>Ett spår ritas på kartan medan du går, så att du ser var du har varit.</p>
+    <ul><li>Tryck <b>Starta</b>. Knappen ändras till <b>Stoppa</b> medan du spelar in.</li><li>Låt appen vara öppen. iPhone pausar GPS:en om du låser skärmen eller byter app.</li><li>När du stoppar kan du ge spåret ett namn och spara det.</li></ul>`],
+  search:['Sök',`<p>Skriv namnet på ett fynd, en plats eller ett spår. Dina egna saker visas medan du skriver.</p>
+    <p>Tryck <b>Sök</b> för att även hitta orter och platser på kartan. Du kan också skriva in koordinater, till exempel 57,7 11,9.</p>`]
+};
+let helpKey=null;
+function setHelp(k){helpKey=HELP[k]?k:null;$('#sHelp').hidden=!helpKey;if(!helpKey)showHelp(false)}
+function showHelp(on){
+  if(on&&helpKey){const[t,h]=HELP[helpKey];$('#hTitle').textContent=t;$('#hBody').innerHTML=h;$('#hBody').scrollTop=0}
+  $('#help').hidden=!on;
+}
+$('#sHelp').onclick=()=>showHelp(true);
+$('#hClose').onclick=()=>showHelp(false);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#help').hidden)showHelp(false)});
 $('#sClose').onclick=goBack;$('#shade').onclick=close;
 /* På iPhone kan rutan dras ner med fingret och stängs då, som i Apples egna appar. */
 {let y0=null,t0=0,dy=0;const sh=$('#sheet'),hd=$('#sheet header');
@@ -454,7 +499,7 @@ function showArea(id){
   open(a.name,`${a.note?`<p>${esc(a.note)}</p>`:''}<p class="note">${f.length} fynd${near?' · närmaste '+fmtD(dist([me.lat,me.lon],[near.lat,near.lon]))+' bort':''}</p>
     ${f.length?f.map(itemHtml).join(''):'<p class="empty">Inga fynd på den här platsen än.</p>'}
     <div class="row">${hasPos(a)?'<button class="btn" id="aGo">Gå till</button>':''}<button class="btn${hasPos(a)?' alt':''}" id="aAdd">Nytt fynd här</button></div>
-    <div class="row"><button class="btn alt" id="aShare">Dela</button><button class="btn alt" id="aEdit">Ändra</button></div>${hasPos(a)?mapLinks(a.lat,a.lon,a.name)+coordHtml(a):''}`);
+    <div class="row"><button class="btn alt" id="aShare">Dela</button><button class="btn alt" id="aEdit">Ändra</button></div>${hasPos(a)?mapLinks(a.lat,a.lon,a.name)+coordHtml(a):''}`,'area');
   bindItems();
   const pts=[...f,...(hasPos(a)?[a]:[])].map(p=>[p.lat,p.lon]);
   if(pts.length){goTo(pts);if(f.length)setTimeout(()=>{if(areaOf(id))showTags(finds(areaOf(id)))},350)}else toast('Platsen har ingen position än. Tryck på Ändra för att lägga in den.');
@@ -471,7 +516,7 @@ function areaForm(a,isNew,where){
     <label for="aNote">Anteckning</label><textarea id="aNote" placeholder="Var man parkerar, vad som brukar växa här…">${esc(a.note)}</textarea>
     ${whereHtml(w.where,!isNew&&hasPos(a))}
     <div class="row"><button class="btn" id="aSave">Spara</button>${isNew?'':'<button class="btn warn" id="aDel">Ta bort</button>'}</div>
-    ${isNew?'':'<p class="note">Om du tar bort platsen finns fynden kvar under Platser &amp; spår, men utan plats.</p>'}`);
+    ${isNew?'':'<p class="note">Om du tar bort platsen finns fynden kvar under Platser &amp; spår, men utan plats.</p>'}`,'area');
   bindWhere(w);
   if(!isNew)back=()=>showArea(a.id);
   $('#aSave').onclick=()=>{
@@ -521,7 +566,7 @@ function placeForm(p,isNew){
     <label for="fNote">Anteckning</label><textarea id="fNote" placeholder="Vad växer här, när var det bäst, hur hittar man dit…">${esc(p.note)}</textarea>
     ${p.cat==='bil'?'':`<label for="fArea">Plats</label><select id="fArea"></select><input id="fNewArea" placeholder="Namn på ny plats, t.ex. Svampskogen 1" style="display:none;margin-top:8px">`}
 ${isNew?whereHtml(p.where,false):''}
-    <div class="row"><button class="btn" id="fSave">Spara</button>${isNew?'':'<button class="btn warn" id="fDel">Ta bort</button>'}</div>`);
+    <div class="row"><button class="btn" id="fSave">Spara</button>${isNew?'':'<button class="btn warn" id="fDel">Ta bort</button>'}</div>`,p.cat==='bil'?'car':'find');
   const old={kind:kindOf(p),name:p.name||'',area:areaOf(p.areaId)?p.areaId:null};let kind=old.kind;
   const areaNow=()=>$('#fArea')?.value||null;
   const drawKinds=()=>{const b=$('#fKind');if(b)b.innerHTML=(KINDS[p.cat]||[]).map(k=>`<button data-k="${k}" aria-pressed="${k===kind}" class="${k===kind?'on':''}">${k}</button>`).join('')};
@@ -562,7 +607,7 @@ $('#bCar').onclick=()=>{
     ${car?`<p><b>Parkerad ${fmtDate(car.t)}</b>${me?'<br>'+fmtD(dist([me.lat,me.lon],[car.lat,car.lon]))+' härifrån':''}</p>
       <div class="row"><button class="btn alt" id="cShow">Visa på kartan</button><a class="btn" style="display:grid;place-items:center;text-decoration:none" href="https://maps.apple.com/?daddr=${car.lat},${car.lon}&dirflg=w">Gå till bilen</a></div>`:'<p class="note">Ingen parkering sparad.</p>'}
     <div class="row"><button class="btn or" id="cPark">Bilen står här nu</button></div>
-    <p class="note">Med en AirTag i bilen ser du den också i appen Hitta objekt på Apple Watch.</p>`);
+    <p class="note">Med en AirTag i bilen ser du den också i appen Hitta objekt på Apple Watch.</p>`,'car');
   $('#cShow')&&($('#cShow').onclick=()=>{close();goTo([[car.lat,car.lon]])});
   $('#cPark').onclick=()=>{
     if(!me)return toast('Ingen GPS-position ännu');
@@ -632,14 +677,14 @@ function stopRec(){
   r.dur=Date.now()-r.t;
   open('Spåret är klart',`<div class="stat"><div><b>${fmtD(r.dist)}</b><small>sträcka</small></div><div><b>${fmtT(r.dur)}</b><small>tid</small></div><div><b>${r.pts.length}</b><small>punkter</small></div></div>
     <label for="wName">Namn</label><input id="wName" placeholder="t.ex. Runt sjön" value="Spår ${new Date(r.t).toLocaleDateString('sv-SE',{day:'numeric',month:'short'})}">
-    <div class="row"><button class="btn" id="wSave">Spara spåret</button><button class="btn alt" id="wDrop">Släng</button></div>`);
+    <div class="row"><button class="btn" id="wSave">Spara spåret</button><button class="btn alt" id="wDrop">Släng</button></div>`,'rec');
   $('#wSave').onclick=()=>{r.name=$('#wName').value.trim()||'Spår';r.u=Date.now();D.walks.push(r);save();drawWalks();close();toast('Spåret sparat')};
   $('#wDrop').onclick=()=>{if($('#wDrop').dataset.sure){close()}else{$('#wDrop').dataset.sure=1;$('#wDrop').textContent='Tryck igen för att slänga'}};
 }
 $('#bRec').onclick=()=>{
   if(rec)return stopRec();
   open('Spela in spår',`<p>Spåret ritas på kartan medan du går. Låt appen vara öppen. Skärmen hålls tänd så länge det går, men iPhone pausar GPS:en om du låser skärmen eller byter app.</p>
-    <div class="row"><button class="btn or" id="rGo">Starta</button></div>`);
+    <div class="row"><button class="btn or" id="rGo">Starta</button></div>`,'rec');
   $('#rGo').onclick=()=>{close();startRec()};
 };
 try{const r=JSON.parse(localStorage.getItem(KEY+'.rec'));if(r&&r.pts){startRec(r);toast('Fortsätter inspelningen')}}catch(e){}
@@ -674,15 +719,12 @@ function showList(){
     const ws=[...D.walks].sort((a,b)=>b.t-a.t);
     body=ws.length?ws.map(w=>`<button class="item" data-w="${esc(w.id)}"><span class="ic" style="background:#7a3fb0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 18c4 0 3-6 8-6s4-6 8-6"/></svg></span><span class="t"><b>${esc(w.name)}</b><small>${fmtDate(w.t)} · ${fmtD(w.dist)} · ${fmtT(w.dur||0)}</small></span></button>`).join(''):'<p class="empty">Inga spår än.</p>';
   }else{
-    body=`<p>Så flyttar du dina platser, fynd och spår mellan iPhone och iPad:</p>
-      <ol style="padding-left:20px;margin:6px 0"><li>Tryck på <b>Skicka mina data</b> och välj AirDrop till den andra enheten, eller spara filen i iCloud Drive.</li><li>På den andra enheten öppnar du Skogskartan och trycker på <b>Hämta data från fil</b>.</li></ol>
-      <p class="note">Det som redan finns slås ihop. Inget skrivs över, och det du tagit bort försvinner också på den andra enheten.</p>
-      <div class="row"><button class="btn" id="xOut">Skicka mina data</button></div>
+    body=`<div class="row" style="margin-top:4px"><button class="btn" id="xOut">Skicka mina data</button></div>
       <div class="row"><label class="btn alt fpick">Hämta data från fil<input type="file" id="xIn" aria-label="Hämta data från fil"></label></div>
       <div class="row"><button class="btn alt" id="xGpx">Exportera spår som GPX</button></div>
       <p class="note">${D.areas.length} platser, ${D.places.filter(p=>p.cat!=='bil').length} fynd och ${D.walks.length} spår sparade på den här enheten.</p>`;
   }
-  open('Platser & spår',`<div class="tabs">${tabs.map(([k,n])=>`<button data-tab="${k}" class="${tab===k?'on':''}">${n}</button>`).join('')}</div>${body}`);
+  open('Platser & spår',`<div class="tabs">${tabs.map(([k,n])=>`<button data-tab="${k}" class="${tab===k?'on':''}">${n}</button>`).join('')}</div>${body}`,tab);
   $('#sbody').querySelector('.tabs').onclick=e=>{if(e.target.dataset.tab){tab=e.target.dataset.tab;showList()}};
   bindItems();
   $('#sbody').querySelectorAll('.gn').forEach(b=>b.onclick=()=>showArea(b.dataset.a));
@@ -695,7 +737,7 @@ function showList(){
 }
 function showWalk(id){const w=D.walks.find(x=>x.id===id);if(!w)return;shownWalk=w.id;drawWalks();close();if(w.pts.length>1)goTo(w.pts.map(p=>[p[0],p[1]]));
     setTimeout(()=>open(w.name,`<div class="stat"><div><b>${fmtD(w.dist)}</b><small>sträcka</small></div><div><b>${fmtT(w.dur||0)}</b><small>tid</small></div><div><b>${new Date(w.t).toLocaleDateString('sv-SE',{day:'numeric',month:'short'})}</b><small>datum</small></div></div>
-      <div class="row"><button class="btn alt" id="wHide">Visa kartan</button><button class="btn alt" id="wShare">Dela</button><button class="btn warn" id="wDel">Ta bort</button></div>`),50);
+      <div class="row"><button class="btn alt" id="wHide">Visa kartan</button><button class="btn alt" id="wShare">Dela</button><button class="btn warn" id="wDel">Ta bort</button></div>`,'walks'),50);
     setTimeout(()=>{if(!$('#wHide'))return;back=()=>backToList('walks');$('#wHide').onclick=close;$('#wShare').onclick=()=>shareLink('w',w.id);$('#wDel').onclick=()=>{if($('#wDel').dataset.sure){D.walks=D.walks.filter(x=>x.id!==w.id);markDeleted(w.id);save();drawWalks();backToList('walks');toast('Borttagen')}else{$('#wDel').dataset.sure=1;$('#wDel').textContent='Tryck igen för att ta bort'}}},80)}
 $('#bList').onclick=showList;
 function itemHtml(p){return `<button class="item" data-p="${esc(p.id)}"><span class="ic" style="background:${CATS[p.cat].c}">${CATS[p.cat].svg.replace('<svg','<svg width="20" height="20"')}</span><span class="t"><b>${esc(p.name||CATS[p.cat].n)}</b><small>${esc(CATS[p.cat].n)} · ${fmtDate(p.t)}${me?' · '+fmtD(dist([me.lat,me.lon],[p.lat,p.lon])):''}</small></span></button>`}
@@ -737,7 +779,7 @@ const icPin=CATS.annat.svg.replace('<svg','<svg width="20" height="20"');
 const icWalk='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 18c4 0 3-6 8-6s4-6 8-6"/></svg>';
 function showSearch(){
   act=null;
-  open('Sök',`<form id="qForm" role="search"><input id="q" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" aria-label="Sök" placeholder="Fynd, plats eller ortnamn" value="${esc(qText)}"><button id="qGo">Sök</button></form><div id="qMine"></div><div id="qExt" aria-live="polite"></div>`);
+  open('Sök',`<form id="qForm" role="search"><input id="q" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" aria-label="Sök" placeholder="Fynd, plats eller ortnamn" value="${esc(qText)}"><button id="qGo">Sök</button></form><div id="qMine"></div><div id="qExt" aria-live="polite"></div>`,'search');
   setSearching(true);
   const q=$('#q');q.focus({preventScroll:true});q.select();
   const hint='<p class="note">Dina egna platser, fynd och spår visas medan du skriver. Tryck Sök för att även hitta orter och platser på kartan. Då skickas sökordet och ungefär vilket område kartan visar till OpenStreetMap, men inget av det du har sparat.</p>';
@@ -849,7 +891,7 @@ async function importData(e){
     <p class="note">Filen innehöll ${cnt(a.file,'plats','platser')}, ${p.file} fynd (bilen inräknad) och ${cnt(w.file,'spår','spår')}.</p>
     ${!(a.file+p.file+w.file)?'<p>Filen är tom. Öppna Skogskartan på den andra enheten och kontrollera att dina saker finns där innan du skickar en ny fil.</p>':!(add+upd+gone+skipped)?'<p>Allt i filen fanns redan här.</p>':''}
     ${skipped?`<p>${cnt(skipped,'sak','saker')} i filen har tidigare tagits bort på den här enheten. Vill du ha tillbaka ${skipped===1?'den':'dem'}?</p><div class="row"><button class="btn or" id="iRest">Hämta tillbaka ${cnt(skipped,'sak','saker')}</button></div>`:''}
-    <div class="row"><button class="btn${skipped?' alt':''}" id="iShow">${onlyW?'Visa mina spår':'Visa mina platser'}</button></div>`);
+    <div class="row"><button class="btn${skipped?' alt':''}" id="iShow">${onlyW?'Visa mina spår':'Visa mina platser'}</button></div>`,'sync');
   $('#iShow').onclick=()=>{tab=onlyW?'walks':'svamp';showList()};
   $('#iRest')&&($('#iRest').onclick=()=>{
     const now=Date.now(),back=l=>l.map(o=>{delete D.del[o.id];return{...o,u:now}});

@@ -7,6 +7,10 @@ Versionsnummer: STORT.MELLAN.LITET
 
 Vid varje ny version uppdateras `VERSION` i `index.html` och `V` i `sw.js`, så att telefonen hämtar den nya versionen.
 
+## 2.16.0 – 2026-12-20
+- Nya hjälpknappar: ett frågetecken uppe i rutan i menyn. Trycker man på det öppnas ett hjälpfönster på kartan som förklarar hur den delen fungerar. Fönstret stängs med krysset.
+- Förklaringen under Synka ligger nu i hjälpfönstret i stället för direkt i rutan.
+
 ## 2.15.0 – 2026-12-20
 - Nya zoomknappar till höger på kartan: plus för att zooma in och minus för att zooma ut. De ligger under knappen för karttyp, och när telefonen ligger ner bredvid positionsknappen.
 
