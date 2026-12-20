@@ -246,7 +246,7 @@ textarea{min-height:76px;resize:vertical}
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION='2.14.1';
+const VERSION='2.14.2';
 $('#ver').textContent='Version '+VERSION;$('#ver2').textContent='version '+VERSION;
 const KEY='skogskarta.v1';
 const CATS={
@@ -696,14 +696,8 @@ function addTag(m,p){
   tags.push(tag);
   L.DomEvent.on(tag.getElement(),'click',e=>{L.DomEvent.stop(e);m.openPopup()});
 }
-/* Brickorna göms medan en stor ruta är öppen och kommer tillbaka när den stängs.
-   Ett tryck på kartan tar bort dem, men inte trycket som bara stänger en stor ruta. */
-const tagsShown=on=>tags.forEach(t=>{const el=t.getElement();if(el)el.style.display=on?'':'none'});
-let popWas=false;
-map.on('popupopen',()=>tagsShown(false));
-map.on('popupclose',()=>tagsShown(true));
-map.on('preclick',()=>{popWas=!!document.querySelector('.leaflet-popup')});
-map.on('click',()=>{if(!popWas)clearTag()});
+/* Brickorna ligger kvar så länge platsen är vald. De byts när man väljer något annat i menyn,
+   och tas bort med positionsknappen. */
 
 /* ---------- sök ---------- */
 /* Egna saker söks direkt på enheten. Ortnamn söks hos OpenStreetMap (Nominatim) först när man trycker Sök:
