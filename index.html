@@ -148,8 +148,8 @@ textarea{min-height:76px;resize:vertical}
   #bar::before{content:'';position:absolute;top:5px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--line)}
   #bar.drag{transition:none}
   .nomenu #bar{transform:translateY(calc(100% + 20px));box-shadow:none;visibility:hidden;transition:transform .25s,visibility 0s .25s}
-  .nomenu #bMenu{display:grid;position:fixed;left:50%;margin-left:-24px;bottom:calc(env(safe-area-inset-bottom) - var(--vgap,0px) + 12px);z-index:600}
-  .nomenu .leaflet-bottom{bottom:calc(env(safe-area-inset-bottom) + 70px)}
+  .nomenu #bMenu{display:grid;position:fixed;left:calc(env(safe-area-inset-left) + 12px);top:calc(env(safe-area-inset-top) + 120px);z-index:500}
+  .nomenu .leaflet-bottom{bottom:calc(env(safe-area-inset-bottom) + 12px)}
 }
 /* Hjälp mot ett fel i iPhone-appen: ibland slutar sidan en bit ovanför skärmens nederkant och lämnar ett vitt fält. */
 #bar,#sheet{margin-bottom:calc(-1*var(--vgap,0px))}
@@ -244,7 +244,7 @@ textarea{min-height:76px;resize:vertical}
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION='2.12.0';
+const VERSION='2.12.1';
 $('#ver').textContent='Version '+VERSION;$('#ver2').textContent='version '+VERSION;
 const KEY='skogskarta.v1';
 const CATS={
