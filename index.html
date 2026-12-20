@@ -43,6 +43,19 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .rnd{width:48px;height:48px;border-radius:50%;background:var(--card);box-shadow:0 2px 10px #0003;display:grid;place-items:center}
 .rnd svg{width:24px;height:24px}
 .rnd.follow{background:var(--car);color:#fff}
+/* Zoomknappar: en avlång knapp med plus överst och minus under */
+.zm{display:flex;flex-direction:column;width:48px;margin-top:4px;border-radius:24px;background:var(--card);box-shadow:0 2px 10px #0003;overflow:hidden}
+.zm button{height:48px;display:grid;place-items:center}
+.zm button+button{border-top:1px solid var(--line)}
+.zm button:active{background:var(--line)}
+.zm button:disabled{opacity:.35}
+.zm svg{width:22px;height:22px}
+/* Liggande iPhone: lite höjd, så zoomknapparna ligger på rad bredvid positionsknappen */
+@media (max-height:599px){
+  .zm{position:absolute;right:56px;top:0;margin:0;flex-direction:row;width:auto}
+  .zm button{width:48px}
+  .zm button+button{border-top:0;border-left:1px solid var(--line)}
+}
 
 /* sikte */
 #aim{position:fixed;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;z-index:450;pointer-events:none;display:none}
@@ -217,6 +230,7 @@ textarea{min-height:76px;resize:vertical}
   <button class="rnd" id="bLoc" aria-label="Visa min position"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
   <button class="rnd" id="bCmp" aria-label="Kompass" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none"><g id="cmpN"><path d="M12 2.5 15.5 12h-7Z" fill="#d93025"/><path d="M12 21.5 8.5 12h7Z" fill="currentColor" opacity=".45"/></g></svg><span id="cmpT"></span></button>
   <div class="lw"><button class="rnd" id="bLayer" aria-label="Karttyp" aria-expanded="false" aria-controls="lPick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 8l10 5 10-5-10-5Z"/><path d="m2 13 10 5 10-5"/></svg></button><div id="lPick" role="group" aria-label="Karttyp" hidden></div></div>
+  <div class="zm" role="group" aria-label="Zoom"><button id="bZin" aria-label="Zooma in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button><button id="bZout" aria-label="Zooma ut"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/></svg></button></div>
 </div>
 <button class="rnd" id="bMenu" aria-controls="side" aria-expanded="true" aria-label="Dölj menyn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path id="bMenuP" d="m14 6-6 6 6 6"/></svg></button>
 <button class="rnd" id="bFindQ" aria-label="Sök"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button>
@@ -246,7 +260,7 @@ textarea{min-height:76px;resize:vertical}
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION='2.14.2';
+const VERSION='2.15.0';
 $('#ver').textContent='Version '+VERSION;$('#ver2').textContent='version '+VERSION;
 const KEY='skogskarta.v1';
 const CATS={
@@ -271,8 +285,13 @@ const LAYERS={
 };
 const map=L.map('map',{zoomControl:false,attributionControl:true}).setView([59.33,18.06],11);
 L.control.scale({position:'bottomleft',imperial:false,maxWidth:120}).addTo(map);
+/* Zoomknappar till höger */
+$('#bZin').onclick=()=>map.zoomIn();
+$('#bZout').onclick=()=>map.zoomOut();
+function zmSync(){const z=map.getZoom();$('#bZin').disabled=z>=map.getMaxZoom();$('#bZout').disabled=z<=map.getMinZoom()}
+map.on('zoomend',zmSync);
 let curLayer;
-function setLayer(k){if(!LAYERS[k])k='topo';if(curLayer)map.removeLayer(curLayer);curLayer=LAYERS[k].l.addTo(map);D.layer=k;save()}
+function setLayer(k){if(!LAYERS[k])k='topo';if(curLayer)map.removeLayer(curLayer);curLayer=LAYERS[k].l.addTo(map);D.layer=k;save();zmSync()}
 setLayer(D.layer);
 const pinLayer=L.layerGroup().addTo(map), findLayer=L.layerGroup(), walkLayer=L.layerGroup().addTo(map);
 
