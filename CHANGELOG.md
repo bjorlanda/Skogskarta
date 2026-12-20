@@ -7,6 +7,10 @@ Versionsnummer: STORT.MELLAN.LITET
 
 Vid varje ny version uppdateras `VERSION` i `index.html` och `V` i `sw.js`, så att telefonen hämtar den nya versionen.
 
+## 2.13.0 – 2026-12-20
+- När man väljer ett fynd i menyn visas nu först en liten namnbricka vid fyndet. Trycker man på brickan öppnas den stora rutan med alla uppgifter.
+- Rättat: filen som gör att appen fungerar utan nät hade blivit tom i version 2.10.0. Den är nu återställd.
+
 ## 2.12.1 – 2026-12-20
 - På iPhone ligger knappen som tar fram den dolda knappraden nu under sökknappen uppe till vänster.
 

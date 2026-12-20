@@ -186,6 +186,8 @@ textarea{min-height:76px;resize:vertical}
   .leaflet-bottom{bottom:env(safe-area-inset-bottom)}
   #sbody{padding-bottom:calc(env(safe-area-inset-bottom) + 24px)}
 }
+.ntag{background:var(--g);color:#fff;border:0;border-radius:14px;padding:8px 14px;font:600 15px/1.3 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;box-shadow:0 2px 8px #0006;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.ntag::before{border-top-color:var(--g)!important}
 .pop b{display:block;font-size:16px}
 .pop p{margin:4px 0}
 /* Filfältet ligger osynligt över hela knappen, så att trycket går direkt till det på iPhone. */
@@ -244,7 +246,7 @@ textarea{min-height:76px;resize:vertical}
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION='2.12.1';
+const VERSION='2.13.0';
 $('#ver').textContent='Version '+VERSION;$('#ver2').textContent='version '+VERSION;
 const KEY='skogskarta.v1';
 const CATS={
@@ -288,10 +290,10 @@ function onPos(p){
 function onErr(e){toast(e.code===1?'Tillåt platstjänster för Safari i Inställningar → Integritet → Platstjänster':'Hittar inte din position just nu')}
 if('geolocation' in navigator)navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:3000,timeout:20000});
 /* Positionsknappen är alltid nåbar. Är något öppet stängs allt och kartan går tillbaka till din position. */
-function anyOpen(){return $('#sheet').classList.contains('on')||!$('#lPick').hidden||!!document.querySelector('.leaflet-popup')}
+function anyOpen(){return $('#sheet').classList.contains('on')||!$('#lPick').hidden||!!document.querySelector('.leaflet-popup')||!!tag}
 $('#bLoc').onclick=()=>{
   if(anyOpen()&&!$('#aim').classList.contains('on')){
-    map.closePopup();pickLayer(false);close();
+    map.closePopup();clearTag();pickLayer(false);close();
     if(!me)return toast('Söker position…');
     follow=true;$('#bLoc').classList.add('follow');map.setView([me.lat,me.lon],Math.max(map.getZoom(),15));return toast('Tillbaka till din position');
   }
@@ -678,7 +680,16 @@ function showWalk(id){const w=D.walks.find(x=>x.id===id);if(!w)return;shownWalk=
     setTimeout(()=>{if(!$('#wHide'))return;back=()=>backToList('walks');$('#wHide').onclick=close;$('#wShare').onclick=()=>shareLink('w',w.id);$('#wDel').onclick=()=>{if($('#wDel').dataset.sure){D.walks=D.walks.filter(x=>x.id!==w.id);markDeleted(w.id);save();drawWalks();backToList('walks');toast('Borttagen')}else{$('#wDel').dataset.sure=1;$('#wDel').textContent='Tryck igen för att ta bort'}}},80)}
 $('#bList').onclick=showList;
 function itemHtml(p){return `<button class="item" data-p="${esc(p.id)}"><span class="ic" style="background:${CATS[p.cat].c}">${CATS[p.cat].svg.replace('<svg','<svg width="20" height="20"')}</span><span class="t"><b>${esc(p.name||CATS[p.cat].n)}</b><small>${esc(CATS[p.cat].n)} · ${fmtDate(p.t)}${me?' · '+fmtD(dist([me.lat,me.lon],[p.lat,p.lon])):''}</small></span></button>`}
-function bindItems(){$('#sbody').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const p=D.places.find(x=>x.id===b.dataset.p);close();goTo([[p.lat,p.lon]]);setTimeout(()=>{findLayer.addTo(map);[pinLayer,findLayer].forEach(g=>g.eachLayer(m=>{if(m.pid===p.id)m.openPopup()}))},350)})}
+function bindItems(){$('#sbody').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const p=D.places.find(x=>x.id===b.dataset.p);close();goTo([[p.lat,p.lon]]);setTimeout(()=>{findLayer.addTo(map);[pinLayer,findLayer].forEach(g=>g.eachLayer(m=>{if(m.pid===p.id)showTag(m,p)}))},350)})}
+/* Väljer man ett fynd i menyn visas först en liten namnbricka. Trycker man på den öppnas den stora rutan. */
+let tag=null;
+function clearTag(){if(tag){map.removeLayer(tag);tag=null}}
+function showTag(m,p){
+  clearTag();map.closePopup();
+  tag=L.tooltip({permanent:true,interactive:true,direction:'top',offset:[0,-36],className:'ntag'}).setLatLng(m.getLatLng()).setContent(esc(p.name||CATS[p.cat].n)).addTo(map);
+  L.DomEvent.on(tag.getElement(),'click',e=>{L.DomEvent.stop(e);clearTag();m.openPopup()});
+}
+map.on('click popupopen',clearTag);
 
 /* ---------- sök ---------- */
 /* Egna saker söks direkt på enheten. Ortnamn söks hos OpenStreetMap (Nominatim) först när man trycker Sök:
