@@ -7,6 +7,10 @@ Versionsnummer: STORT.MELLAN.LITET
 
 Vid varje ny version uppdateras `VERSION` i `index.html` och `V` i `sw.js`, så att telefonen hämtar den nya versionen.
 
+## 2.12.0 – 2026-12-20
+- På iPhone kan knappraden längst ner dras ner och döljas. En liten knapp med tre streck tar fram den igen.
+- Rättat: i iPhone-appen kunde ett vitt fält synas under knappraden. Appen känner nu av det och fyller ut hela skärmen.
+
 ## 2.11.0 – 2026-12-20
 - På iPhone visar menyn längst ner appens namn och versionsnummer överst.
 

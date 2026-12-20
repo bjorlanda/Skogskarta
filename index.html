@@ -142,6 +142,18 @@ textarea{min-height:76px;resize:vertical}
 #lPick button{height:40px;padding:0 14px;border-radius:20px;font-size:15px;font-weight:600;white-space:nowrap}
 #lPick button.on{background:var(--g);color:#fff}
 #bar button.cur{background:var(--line)}
+/* iPhone: knappraden kan dras ner och döljas. Då visas en liten knapp som tar fram den igen. */
+@media (max-width:699px),(max-height:599px){
+  #bar{transition:transform .25s;touch-action:none}
+  #bar::before{content:'';position:absolute;top:5px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--line)}
+  #bar.drag{transition:none}
+  .nomenu #bar{transform:translateY(calc(100% + 20px));box-shadow:none;visibility:hidden;transition:transform .25s,visibility 0s .25s}
+  .nomenu #bMenu{display:grid;position:fixed;left:50%;margin-left:-24px;bottom:calc(env(safe-area-inset-bottom) - var(--vgap,0px) + 12px);z-index:600}
+  .nomenu .leaflet-bottom{bottom:calc(env(safe-area-inset-bottom) + 70px)}
+}
+/* Hjälp mot ett fel i iPhone-appen: ibland slutar sidan en bit ovanför skärmens nederkant och lämnar ett vitt fält. */
+#bar,#sheet{margin-bottom:calc(-1*var(--vgap,0px))}
+#map{bottom:calc(-1*var(--vgap,0px))}
 /* iPad och bredare (inte iPhone): en gemensam meny till vänster, kartan bredvid */
 @media (min-width:700px) and (min-height:600px){
   :root{--pw:280px}
@@ -232,7 +244,7 @@ textarea{min-height:76px;resize:vertical}
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION='2.11.0';
+const VERSION='2.12.0';
 $('#ver').textContent='Version '+VERSION;$('#ver2').textContent='version '+VERSION;
 const KEY='skogskarta.v1';
 const CATS={
@@ -356,6 +368,27 @@ function syncMenu(){
   $('#bMenuP').setAttribute('d',hide?'M4 6h16M4 12h16M4 18h16':'m14 6-6 6 6 6');
 }
 $('#bMenu').onclick=()=>{D.menuHidden=!document.documentElement.classList.contains('nomenu');peek=false;save();syncMenu()};
+/* iPhone: dra ner knappraden för att dölja den. Knappen med tre streck tar fram den igen. */
+{let y0=null,dy=0,moved=false;const bar=$('#bar');
+bar.addEventListener('pointerdown',e=>{if(wide.matches)return;y0=e.clientY;dy=0;moved=false});
+bar.addEventListener('pointermove',e=>{if(y0===null)return;dy=Math.max(0,e.clientY-y0);if(dy>8&&!moved){moved=true;bar.classList.add('drag');try{bar.setPointerCapture(e.pointerId)}catch(_){}}if(moved)bar.style.transform=`translateY(${dy}px)`});
+const end=()=>{if(y0===null)return;y0=null;bar.classList.remove('drag');bar.style.transform='';if(moved&&dy>40){D.menuHidden=true;peek=false;save();syncMenu()}};
+bar.addEventListener('pointerup',end);bar.addEventListener('pointercancel',end);
+bar.addEventListener('click',e=>{if(moved){e.stopPropagation();e.preventDefault();moved=false}},true)}
+/* iPhone-appen: ibland blir sidan kortare än skärmen (oftast efter att tangentbordet visats). Då mäts den om, och hjälper inte det flyttas knappraden ner till skärmens kant. */
+if(navigator.standalone){
+  const fix=()=>{const r=document.documentElement;if(document.activeElement?.matches?.('input,textarea,select'))return;
+    const full=matchMedia('(orientation:portrait)').matches?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height);
+    if(wide.matches||full-innerHeight<=4){r.style.removeProperty('--vgap');return}
+    const m=$('#map');m.style.display='none';void m.offsetHeight;m.style.display='';
+    const gap=full-innerHeight;
+    if(gap>4&&gap<200)r.style.setProperty('--vgap',gap+'px');else r.style.removeProperty('--vgap');
+    map.invalidateSize()};
+  for(const t of['resize','orientationchange','pageshow'])addEventListener(t,()=>setTimeout(fix,150));
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(fix,150)});
+  document.addEventListener('focusout',()=>setTimeout(fix,300));
+  setTimeout(fix,300);
+}
 syncMenu();
 const setSearching=on=>document.documentElement.classList.toggle('searching',on);
 /* Krysset går ett steg tillbaka när rutan har en föregående vy (back), annars stängs den. */
