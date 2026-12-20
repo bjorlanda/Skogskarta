@@ -92,6 +92,9 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 #hBody p{margin:8px 0}
 #hBody ol,#hBody ul{padding-left:20px;margin:6px 0}
 #hBody li{margin:4px 0}
+.abbr{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:6px 0 0}
+.abbr dt{font-weight:700}
+.abbr dd{margin:0}
 label{display:block;font-size:14px;color:var(--mut);margin:12px 0 4px}
 input,textarea,select{width:100%;font:16px/1.4 inherit;font-family:inherit;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 textarea{min-height:76px;resize:vertical}
@@ -276,7 +279,7 @@ textarea{min-height:76px;resize:vertical}
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION='2.17.2';
+const VERSION='2.17.3';
 $('#ver').textContent='Version '+VERSION;$('#ver2').textContent='version '+VERSION;
 const KEY='skogskarta.v1';
 const CATS={
@@ -437,7 +440,8 @@ wide.addEventListener('change',()=>map.invalidateSize());
 /* ---------- hjälp ---------- */
 const HELP={
   svamp:['Platser',`<p>Här ser du alla dina platser, till exempel en svampskog, och fynden som finns där.</p>
-    <ul><li>Tryck på en plats för att se den på kartan. Fynden visas med namnbrickor.</li><li>Tryck på pilen till höger för att fälla ut fynden i listan.</li><li>Tryck på ett fynd för att se var det ligger.</li><li>Med <b>+ Ny plats</b> sparar du en ny plats.</li></ul>`],
+    <ul><li>Tryck på en plats för att se den på kartan. Fynden visas med namnbrickor.</li><li>Tryck på pilen till höger för att fälla ut fynden i listan.</li><li>Tryck på ett fynd för att se var det ligger.</li><li>Med <b>+ Ny plats</b> sparar du en ny plats.</li></ul>
+    <p>Fynden får korta namn med en förkortning och ett nummer, till exempel KA1 för den första kantarellen på platsen. Förkortningarna betyder:</p>{{abbr}}`],
   walks:['Spår',`<p>Här finns spåren du har spelat in. Tryck på ett spår för att se det på kartan, hur långt det är och hur lång tid det tog.</p><p>Spåret kan delas eller tas bort. Nya spår spelar du in med knappen <b>Nytt spår</b>.</p>`],
   sync:['Synka',`<p>Så flyttar du dina platser, fynd och spår mellan iPhone och iPad:</p>
     <ol><li>Tryck på <b>Skicka mina data</b> och välj AirDrop till den andra enheten, eller spara filen i iCloud Drive.</li><li>På den andra enheten öppnar du Skogskartan och trycker på <b>Hämta data från fil</b>.</li></ol>
@@ -446,18 +450,20 @@ const HELP={
   area:['Platser',`<p>En plats är ett ställe du vill hitta tillbaka till, till exempel en svampskog. Fynden du gör sparas på platsen.</p>
     <ul><li>Välj <b>Där jag står</b> för att använda din position, eller <b>Vid siktet</b> och dra kartan så att det orange siktet hamnar rätt.</li><li><b>Gå till</b> visar en pil och avståndet till platsen.</li><li><b>Dela</b> skickar en kartlänk. Anteckningen följer inte med.</li></ul>`],
   find:['Fynd',`<p>Ett fynd är ett ställe där något växer, till exempel kantareller eller blåbär.</p>
-    <ul><li>Välj sort. Trycker du på ett av de färdiga namnen blir det fyndets namn.</li><li>Välj vilken plats fyndet hör till. Appen föreslår den närmaste.</li><li>Välj <b>Där jag står</b> eller <b>Vid siktet</b> för var fyndet ska ligga.</li></ul>
-    <p>Fynden syns på kartan när du zoomar in.</p>`],
+    <ul><li>Välj sort. Trycker du på ett av de färdiga namnen får fyndet ett kort namn, till exempel KA1.</li><li>Välj vilken plats fyndet hör till. Appen föreslår den närmaste.</li><li>Välj <b>Där jag står</b> eller <b>Vid siktet</b> för var fyndet ska ligga.</li></ul>
+    <p>Fynden syns på kartan när du zoomar in.</p><p>Förkortningarna betyder:</p>{{abbr}}`],
   car:['Bilen',`<p>Tryck på <b>Bilen står här nu</b> när du parkerar, så sparas var bilen står.</p><p>När du ska tillbaka visar <b>Gå till bilen</b> vägen i Apple Kartor. Det finns bara en bil sparad åt gången.</p>`],
   rec:['Spår',`<p>Ett spår ritas på kartan medan du går, så att du ser var du har varit.</p>
     <ul><li>Tryck <b>Starta</b>. Knappen ändras till <b>Stoppa</b> medan du spelar in.</li><li>Låt appen vara öppen. iPhone pausar GPS:en om du låser skärmen eller byter app.</li><li>När du stoppar kan du ge spåret ett namn och spara det.</li></ul>`],
   search:['Sök',`<p>Skriv namnet på ett fynd, en plats eller ett spår. Dina egna saker visas medan du skriver.</p>
     <p>Tryck <b>Sök</b> för att även hitta orter och platser på kartan. Du kan också skriva in koordinater, till exempel 57,7 11,9.</p>`]
 };
+/* Förkortningarna tas från samma lista som de färdiga valen, så att hjälpen alltid stämmer. */
+const abbrHtml=()=>`<dl class="abbr">${Object.values(KINDS).flat().map(k=>`<dt>${kindAbbr(k)}</dt><dd>${k}</dd>`).join('')}</dl>`;
 let helpKey=null;
 function setHelp(k){helpKey=HELP[k]?k:null;$('#sHelp').hidden=!helpKey;if(!helpKey)showHelp(false)}
 function showHelp(on){
-  if(on&&helpKey){const[t,h]=HELP[helpKey];$('#hTitle').textContent=t;$('#hBody').innerHTML=h;$('#hBody').scrollTop=0}
+  if(on&&helpKey){const[t,h]=HELP[helpKey];$('#hTitle').textContent=t;$('#hBody').innerHTML=h.replace('{{abbr}}',abbrHtml());$('#hBody').scrollTop=0}
   $('#help').hidden=!on;
 }
 $('#sHelp').onclick=()=>showHelp(true);
