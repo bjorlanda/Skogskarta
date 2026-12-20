@@ -7,6 +7,9 @@ Versionsnummer: STORT.MELLAN.LITET
 
 Vid varje ny version uppdateras `VERSION` i `index.html` och `V` i `sw.js`, så att telefonen hämtar den nya versionen.
 
+## 2.10.0 – 2026-12-20
+- På iPhone kan rutan längst ner dras ner med fingret för att stängas, som i Apples egna appar. Ta tag i rubriken eller det lilla strecket överst.
+
 ## 2.9.0 – 2026-12-20
 - Positionsknappen (siktet uppe till höger) stänger nu alla öppna menyer, listor och rutor med ett tryck och för kartan tillbaka till din position. Knappen går att trycka på även när en meny är öppen.
 

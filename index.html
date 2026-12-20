@@ -58,7 +58,9 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 /* ark */
 #sheet{position:fixed;left:0;right:0;bottom:0;z-index:700;max-width:640px;margin:0 auto;background:var(--card);border-radius:20px 20px 0 0;box-shadow:0 -6px 30px #0004;max-height:78vh;display:flex;flex-direction:column;transform:translateY(105%);transition:transform .25s}
 #sheet.on{transform:none}
-#sheet header{display:flex;align-items:center;padding:14px 16px 8px;gap:8px}
+#sheet header{display:flex;align-items:center;padding:14px 16px 8px;gap:8px;position:relative;touch-action:none}
+#sheet header::before{content:'';position:absolute;top:6px;left:50%;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:var(--line)}
+#sheet.drag{transition:none}
 #sheet h2{margin:0;font-size:20px;flex:1}
 #sbody{overflow-y:auto;padding:4px 16px calc(env(safe-area-inset-bottom) + 18px)}
 #shade{position:fixed;inset:0;background:#0004;z-index:650;display:none}
@@ -161,6 +163,7 @@ textarea{min-height:76px;resize:vertical}
   #bar button.cur{background:var(--g);color:#fff}
   #sheet{position:static;flex:1;min-height:0;width:auto;max-width:none;max-height:none!important;margin:0;border-radius:0;box-shadow:none;background:none;transform:none;transition:none}
   #sheet:not(.on){display:none}
+  #sheet header::before{display:none}
   #shade{display:none!important}
   #top{left:calc(var(--pw) + 12px)}
   #aim{left:calc(var(--pw) + (100vw - var(--pw)) / 2)}
@@ -225,7 +228,7 @@ textarea{min-height:76px;resize:vertical}
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION='2.9.0';
+const VERSION='2.10.0';
 $('#ver').textContent='Version '+VERSION;
 const KEY='skogskarta.v1';
 const CATS={
@@ -358,6 +361,12 @@ function open(title,html){back=null;setSearching(false);$('#aim').classList.remo
 function close(){back=null;setSearching(false);document.activeElement?.blur?.();$('#sheet').style.maxHeight='';$('#sheet').classList.remove('on');$('#shade').classList.remove('on');$('#aim').classList.remove('on');act=null;markAct();peek=false;syncMenu()}
 wide.addEventListener('change',()=>map.invalidateSize());
 $('#sClose').onclick=goBack;$('#shade').onclick=close;
+/* På iPhone kan rutan dras ner med fingret och stängs då, som i Apples egna appar. */
+{let y0=null,t0=0,dy=0;const sh=$('#sheet'),hd=$('#sheet header');
+hd.addEventListener('pointerdown',e=>{if(wide.matches||e.target.closest('button'))return;y0=e.clientY;t0=Date.now();dy=0;sh.classList.add('drag');hd.setPointerCapture(e.pointerId)});
+hd.addEventListener('pointermove',e=>{if(y0===null)return;dy=Math.max(0,e.clientY-y0);sh.style.transform=dy?`translateY(${dy}px)`:''});
+const end=()=>{if(y0===null)return;y0=null;sh.classList.remove('drag');sh.style.transform='';if(dy>Math.min(120,sh.offsetHeight*.3)||(dy>30&&dy/(Date.now()-t0)>.5))close()};
+hd.addEventListener('pointerup',end);hd.addEventListener('pointercancel',end)}
 $('#bar').addEventListener('click',e=>{const b=e.target.closest('button');if(b)act=b.id},true);
 
 /* ---------- platser (sparas i D.areas) med fynd i (sparas i D.places) ---------- */
