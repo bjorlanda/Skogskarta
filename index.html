@@ -246,7 +246,7 @@ textarea{min-height:76px;resize:vertical}
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION='2.13.1';
+const VERSION='2.14.0';
 $('#ver').textContent='Version '+VERSION;$('#ver2').textContent='version '+VERSION;
 const KEY='skogskarta.v1';
 const CATS={
@@ -290,7 +290,7 @@ function onPos(p){
 function onErr(e){toast(e.code===1?'Tillåt platstjänster för Safari i Inställningar → Integritet → Platstjänster':'Hittar inte din position just nu')}
 if('geolocation' in navigator)navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:3000,timeout:20000});
 /* Positionsknappen är alltid nåbar. Är något öppet stängs allt och kartan går tillbaka till din position. */
-function anyOpen(){return $('#sheet').classList.contains('on')||!$('#lPick').hidden||!!document.querySelector('.leaflet-popup')||!!tag}
+function anyOpen(){return $('#sheet').classList.contains('on')||!$('#lPick').hidden||!!document.querySelector('.leaflet-popup')||tags.length>0}
 $('#bLoc').onclick=()=>{
   if(anyOpen()&&!$('#aim').classList.contains('on')){
     map.closePopup();clearTag();pickLayer(false);close();
@@ -438,7 +438,7 @@ function showArea(id){
     <div class="row"><button class="btn alt" id="aShare">Dela</button><button class="btn alt" id="aEdit">Ändra</button></div>${hasPos(a)?mapLinks(a.lat,a.lon,a.name)+coordHtml(a):''}`);
   bindItems();
   const pts=[...f,...(hasPos(a)?[a]:[])].map(p=>[p.lat,p.lon]);
-  if(pts.length)goTo(pts);else toast('Platsen har ingen position än. Tryck på Ändra för att lägga in den.');
+  if(pts.length){goTo(pts);if(f.length)setTimeout(()=>{if(areaOf(id))showTags(finds(areaOf(id)))},350)}else toast('Platsen har ingen position än. Tryck på Ändra för att lägga in den.');
   back=()=>backToList('svamp');
   $('#aAdd').onclick=()=>{placeForm(newFind(a.id),true);back=()=>showArea(a.id)};
   $('#aEdit').onclick=()=>areaForm(a,false);
@@ -682,11 +682,18 @@ $('#bList').onclick=showList;
 function itemHtml(p){return `<button class="item" data-p="${esc(p.id)}"><span class="ic" style="background:${CATS[p.cat].c}">${CATS[p.cat].svg.replace('<svg','<svg width="20" height="20"')}</span><span class="t"><b>${esc(p.name||CATS[p.cat].n)}</b><small>${esc(CATS[p.cat].n)} · ${fmtDate(p.t)}${me?' · '+fmtD(dist([me.lat,me.lon],[p.lat,p.lon])):''}</small></span></button>`}
 function bindItems(){$('#sbody').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const p=D.places.find(x=>x.id===b.dataset.p);close();goTo([[p.lat,p.lon]]);setTimeout(()=>{findLayer.addTo(map);[pinLayer,findLayer].forEach(g=>g.eachLayer(m=>{if(m.pid===p.id)showTag(m,p)}))},350)})}
 /* Väljer man ett fynd i menyn visas först en liten namnbricka. Trycker man på den öppnas den stora rutan. */
-let tag=null;
-function clearTag(){if(tag){map.removeLayer(tag);tag=null}}
-function showTag(m,p){
-  clearTag();map.closePopup();
-  tag=L.tooltip({permanent:true,interactive:true,direction:'top',offset:[0,-36],opacity:1,className:'ntag'}).setLatLng(m.getLatLng()).setContent(esc(p.name||CATS[p.cat].n)).addTo(map);
+/* Väljer man en plats visas namnbrickor för alla fynd på platsen. */
+let tags=[];
+function clearTag(){tags.forEach(t=>map.removeLayer(t));tags=[]}
+function showTags(ps){
+  clearTag();map.closePopup();findLayer.addTo(map);
+  const ids=new Set(ps.map(p=>p.id));
+  [pinLayer,findLayer].forEach(g=>g.eachLayer(m=>{if(ids.has(m.pid))addTag(m,D.places.find(x=>x.id===m.pid))}));
+}
+function showTag(m,p){clearTag();map.closePopup();addTag(m,p)}
+function addTag(m,p){
+  const tag=L.tooltip({permanent:true,interactive:true,direction:'top',offset:[0,-36],opacity:1,className:'ntag'}).setLatLng(m.getLatLng()).setContent(esc(p.name||CATS[p.cat].n)).addTo(map);
+  tags.push(tag);
   L.DomEvent.on(tag.getElement(),'click',e=>{L.DomEvent.stop(e);clearTag();m.openPopup()});
 }
 map.on('click popupopen',clearTag);
