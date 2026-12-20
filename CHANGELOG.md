@@ -7,6 +7,9 @@ Versionsnummer: STORT.MELLAN.LITET
 
 Vid varje ny version uppdateras `VERSION` i `index.html` och `V` i `sw.js`, så att telefonen hämtar den nya versionen.
 
+## 2.9.0 – 2026-12-20
+- Positionsknappen (siktet uppe till höger) stänger nu alla öppna menyer, listor och rutor med ett tryck och för kartan tillbaka till din position. Knappen går att trycka på även när en meny är öppen.
+
 ## 2.8.2 – 2026-12-20
 - Fyndens ikoner syns ett zoomsteg tidigare, när skalan visar 300 m (500 m i södra och mellersta Sverige) i stället för 200 m.
 
