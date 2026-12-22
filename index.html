@@ -58,7 +58,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 }
 
 /* sikte */
-#aim{position:fixed;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;z-index:450;pointer-events:none;display:none}
+#aim{position:fixed;left:50%;top:calc(50% + var(--vgap,0px)/2);width:44px;height:44px;margin:-22px 0 0 -22px;z-index:450;pointer-events:none;display:none}
 #aim.on{display:block}
 
 /* botten */
@@ -279,7 +279,7 @@ textarea{min-height:76px;resize:vertical}
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION='2.17.3';
+const VERSION='2.18.0';
 $('#ver').textContent='Version '+VERSION;$('#ver2').textContent='version '+VERSION;
 const KEY='skogskarta.v1';
 const CATS={
@@ -450,7 +450,7 @@ const HELP={
   area:['Platser',`<p>En plats är ett ställe du vill hitta tillbaka till, till exempel en svampskog. Fynden du gör sparas på platsen.</p>
     <ul><li>Välj <b>Där jag står</b> för att använda din position, eller <b>Vid siktet</b> och dra kartan så att det orange siktet hamnar rätt.</li><li><b>Gå till</b> visar en pil och avståndet till platsen.</li><li><b>Dela</b> skickar en kartlänk. Anteckningen följer inte med.</li></ul>`],
   find:['Fynd',`<p>Ett fynd är ett ställe där något växer, till exempel kantareller eller blåbär.</p>
-    <ul><li>Välj sort. Trycker du på ett av de färdiga namnen får fyndet ett kort namn, till exempel KA1.</li><li>Välj vilken plats fyndet hör till. Appen föreslår den närmaste.</li><li>Välj <b>Där jag står</b> eller <b>Vid siktet</b> för var fyndet ska ligga.</li></ul>
+    <ul><li>Välj sort. Trycker du på ett av de färdiga namnen får fyndet ett kort namn, till exempel KA1.</li><li>Välj vilken plats fyndet hör till. Appen föreslår den närmaste.</li><li>Välj <b>Där jag står</b> eller <b>Vid siktet</b> för var fyndet ska ligga.</li><li>Vill du flytta ett fynd trycker du på det på kartan och sedan på <b>Ändra</b>. Under Position väljer du <b>Där jag står</b> eller <b>Vid siktet</b>, och trycker <b>Spara</b>.</li></ul>
     <p>Fynden syns på kartan när du zoomar in.</p><p>Förkortningarna betyder:</p>{{abbr}}`],
   car:['Bilen',`<p>Tryck på <b>Bilen står här nu</b> när du parkerar, så sparas var bilen står.</p><p>När du ska tillbaka visar <b>Gå till bilen</b> vägen i Apple Kartor. Det finns bara en bil sparad åt gången.</p>`],
   rec:['Spår',`<p>Ett spår ritas på kartan medan du går, så att du ser var du har varit.</p>
@@ -566,13 +566,15 @@ const kindOf=p=>(KINDS[p.cat]||[]).find(k=>kindNo(p.name,k))||null;
 function kindName(k,areaId,self){const top=D.places.filter(q=>q.id!==self&&q.cat!=='bil'&&(areaOf(q.areaId)?q.areaId:null)===areaId).reduce((m,q)=>Math.max(m,kindNo(q.name,k)),0);return kindAbbr(k)+(top+1)}
 let formTok=0;
 function placeForm(p,isNew){
+  /* När man ändrar ett fynd ligger det kvar om man inte själv väljer en ny position. Valet hålls utanför fyndet så att det inte sparas. */
+  const w=isNew?p:{where:'keep'};
   const seg=['svamp','bar','annat'].map(k=>`<button data-c="${k}" class="${p.cat===k?'on':''}">${CATS[k].n}</button>`).join('');
   open(p.cat==='bil'?'Ändra bilen':isNew?'Nytt fynd':'Ändra fynd',`
     ${p.cat==='bil'?'':`<div class="seg" id="fCat">${seg}</div><div class="kinds" id="fKind"></div>`}
     <label for="fName">Namn</label><input id="fName" value="${esc(p.name)}" placeholder="${p.cat==='bil'?'Namn':'Skriv ett eget namn om du vill'}">
     <label for="fNote">Anteckning</label><textarea id="fNote" placeholder="Vad växer här, när var det bäst, hur hittar man dit…">${esc(p.note)}</textarea>
     ${p.cat==='bil'?'':`<label for="fArea">Plats</label><select id="fArea"></select><input id="fNewArea" placeholder="Namn på ny plats, t.ex. Svampskogen 1" style="display:none;margin-top:8px">`}
-${isNew?whereHtml(p.where,false):''}
+${p.cat==='bil'?'':whereHtml(w.where,!isNew)}
     <div class="row"><button class="btn" id="fSave">Spara</button>${isNew?'':'<button class="btn warn" id="fDel">Ta bort</button>'}</div>`,p.cat==='bil'?'car':'find');
   const old={kind:kindOf(p),name:p.name||'',area:areaOf(p.areaId)?p.areaId:null};let kind=old.kind;
   const areaNow=()=>$('#fArea')?.value||null;
@@ -591,15 +593,20 @@ ${isNew?whereHtml(p.where,false):''}
   if(isNew&&!p.fixedArea)map.on('moveend',onMv);
   function onMv(){if(tok!==formTok||!$('#sheet').classList.contains('on')){map.off('moveend',onMv);return}if(!p.fixedArea&&p.where==='aim')fillArea(true)}
   if(isNew)bindWhere(p,()=>fillArea(true));
+  /* Siktet börjar där fyndet ligger nu, och GPS:en får inte flytta kartan medan man siktar. Rutan blir låg, så rulla fram Spara. */
+  else if(p.cat!=='bil')bindWhere(w,()=>{if(w.where==='aim'){holdMap();map.stop();map.setView([p.lat,p.lon],Math.max(map.getZoom(),15),{animate:false});$('#sbody').scrollTop=$('#sbody').scrollHeight}});
   $('#fCat')&&($('#fCat').onclick=e=>{const k=e.target.dataset.c;if(!k)return;if(k!==p.cat&&kind){kind=null;$('#fName').value=''}p.cat=k;drawKinds();[...$('#fCat').children].forEach(b=>b.classList.toggle('on',b.dataset.c===k))});
   $('#fSave').onclick=()=>{
+    const moved=!isNew&&w.where!=='keep',to=moved?wherePos(w):null;if(moved&&!to)return toast('Ingen GPS-position ännu');
     p.name=$('#fName').value.trim();p.note=$('#fNote').value.trim();delete p.fixedArea;
-    if($('#fArea')){const v=$('#fArea').value;if(v==='__new'){const n=$('#fNewArea').value.trim();if(!n)return toast('Skriv ett namn på platsen');const pos=isNew?wherePos(p):p;if(!pos)return toast('Ingen GPS-position ännu');const a={id:uid(),name:n,note:'',lat:pos.lat,lon:pos.lon,t:Date.now(),u:Date.now()};D.areas.push(a);p.areaId=a.id}else{if(isNew&&!v)return toast('Välj en plats för fyndet');p.areaId=v||null}if(p.cat!=='bil')D.lastArea=p.areaId}
+    if($('#fArea')){const v=$('#fArea').value;if(v==='__new'){const n=$('#fNewArea').value.trim();if(!n)return toast('Skriv ett namn på platsen');const pos=isNew?wherePos(p):to||p;if(!pos)return toast('Ingen GPS-position ännu');const a={id:uid(),name:n,note:'',lat:pos.lat,lon:pos.lon,t:Date.now(),u:Date.now()};D.areas.push(a);p.areaId=a.id}else{if(isNew&&!v)return toast('Välj en plats för fyndet');p.areaId=v||null}if(p.cat!=='bil')D.lastArea=p.areaId}
     if(isNew){
       const pos=wherePos(p);if(!pos)return toast('Ingen GPS-position ännu');Object.assign(p,pos);
       delete p.where;p.t=Date.now();p.u=p.t;D.places.push(p);
-    }else p.u=Date.now();
-    save();drawPins();close();toast(areaOf(p.areaId)?'Sparat i '+areaOf(p.areaId).name:'Sparat');
+    }else{if(moved)Object.assign(p,to);p.u=Date.now()}
+    save();drawPins();close();
+    if(moved){holdMap();map.setView([p.lat,p.lon],map.getZoom(),{animate:false});return toast('Fyndet är flyttat')}
+    toast(areaOf(p.areaId)?'Sparat i '+areaOf(p.areaId).name:'Sparat');
   };
   $('#fDel')&&($('#fDel').onclick=()=>{if($('#fDel').dataset.sure){D.places=D.places.filter(x=>x.id!==p.id);markDeleted(p.id);save();drawPins();close();toast('Borttagen')}else{$('#fDel').dataset.sure=1;$('#fDel').textContent='Tryck igen för att ta bort'}});
 }

@@ -7,6 +7,10 @@ Versionsnummer: STORT.MELLAN.LITET
 
 Vid varje ny version uppdateras `VERSION` i `index.html` och `V` i `sw.js`, så att telefonen hämtar den nya versionen.
 
+## 2.18.0 – 2026-12-22
+- Fynd som redan finns kan flyttas. Tryck på fyndet, välj Ändra och sedan Där jag står eller Vid siktet under Position. Med Behåll ligger fyndet kvar där det är.
+- Rättat: på vissa iPhone kunde det orange siktet hamna lite ovanför den punkt som sparades. Nu stämmer de överens.
+
 ## 2.17.3 – 2026-12-20
 - Hjälpen för Platser och Nytt fynd visar nu vad fyndens förkortningar står för, till exempel KA = Kantarell och KJ = Karl Johan.
 
